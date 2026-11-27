@@ -2,6 +2,7 @@ import prisma from "./config/database";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import fileRoutes from "./routes/file.routes";
 dotenv.config({ path: "../.env" });
 
 dotenv.config();
@@ -11,6 +12,8 @@ const PORT = process.env.PORT || 5000;
 
 app.use(cors());
 app.use(express.json());
+
+app.use("/api/files", fileRoutes);
 
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
