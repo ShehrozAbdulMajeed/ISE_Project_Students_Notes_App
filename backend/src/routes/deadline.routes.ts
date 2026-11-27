@@ -1,0 +1,15 @@
+import { Router } from "express";
+import { requireAuth } from "../middleware/auth.middleware";
+import { PrismaDeadlineRepository } from "../repositories/deadline.repository";
+import { DeadlineService } from "../services/deadline.service";
+import { DeadlineController } from "../controllers/deadline.controller";
+
+const router = Router();
+
+const deadlineRepository = new PrismaDeadlineRepository();
+const deadlineService = new DeadlineService(deadlineRepository);
+const deadlineController = new DeadlineController(deadlineService);
+
+router.get("/", requireAuth, deadlineController.getDeadlines);
+
+export default router;
