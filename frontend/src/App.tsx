@@ -9,7 +9,7 @@ function App() {
     const checkBackend = async () => {
       try {
         const response = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/health`
+          `${import.meta.env.VITE_API_BASE_URL}/api/health`
         );
 
         if (!response.ok) {
