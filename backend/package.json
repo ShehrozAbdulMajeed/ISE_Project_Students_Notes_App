@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "db:seed": "tsx prisma/seed.ts",
+    "test": "tsx --test tests/s04-view-deadlines.test.ts"
   },
   "keywords": [],
   "author": "",
