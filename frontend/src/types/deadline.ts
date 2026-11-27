@@ -1,4 +1,4 @@
-export type DeadlineSource = "MANUAL" | "CLASSROOM";
+﻿export type DeadlineSource = "MANUAL" | "CLASSROOM";
 
 export interface DeadlineItem {
   id: string;

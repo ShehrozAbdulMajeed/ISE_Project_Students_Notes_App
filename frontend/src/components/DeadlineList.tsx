@@ -1,4 +1,4 @@
-import type { DeadlineItem } from "../types/deadline";
+﻿import type { DeadlineItem } from "../types/deadline";
 
 interface DeadlineListProps {
   deadlines: DeadlineItem[];
