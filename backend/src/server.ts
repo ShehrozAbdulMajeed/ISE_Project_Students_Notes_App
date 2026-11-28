@@ -6,13 +6,20 @@ import prisma from "./config/database";
 import authRoutes from "./routes/auth.routes";
 import cookieParser from "cookie-parser";
 import folderRoutes from "./routes/folder.routes";
+import deadlineRoutes from "./routes/deadline.routes";
+import courseRoutes from "./routes/course.routes";
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  })
+);
 app.use(express.json());
 app.use(cookieParser());
 
@@ -44,6 +51,8 @@ app.get("/api/db-test", async (_req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/folders", folderRoutes);
+app.use("/api/deadlines", deadlineRoutes);
+app.use("/api/courses", courseRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
