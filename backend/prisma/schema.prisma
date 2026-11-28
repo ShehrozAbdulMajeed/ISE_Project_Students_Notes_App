@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -27,6 +28,7 @@ model User {
   verificationTokens EmailVerificationToken[]
   sessions           UserSession[]
   files              File[]
+  folders            Folder[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -97,4 +99,23 @@ model File {
 
   @@index([userId])
   @@index([folderId])
+}
+
+model Folder {
+  id       String  @id @default(uuid()) @db.Uuid
+  userId   String  @db.Uuid
+  name     String
+  keyword  String?
+  parentId String? @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  parent   Folder?  @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children Folder[] @relation("FolderHierarchy")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, parentId])
+  @@index([parentId])
 }

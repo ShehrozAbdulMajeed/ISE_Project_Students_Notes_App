@@ -7,6 +7,7 @@ import cookieParser from "cookie-parser";
 import prisma from "./config/database";
 import authRoutes from "./routes/auth.routes";
 import fileRoutes from "./routes/file.routes";
+import folderRoutes from "./routes/folder.routes";
 
 dotenv.config({ path: "../.env" });
 dotenv.config();
@@ -21,6 +22,7 @@ app.use(cookieParser());
 // API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/files", fileRoutes);
+app.use("/api/folders", folderRoutes);
 
 // Health check
 app.get("/api/health", (_req, res) => {
