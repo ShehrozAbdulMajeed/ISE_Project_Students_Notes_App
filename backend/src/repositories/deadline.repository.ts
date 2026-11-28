@@ -1,5 +1,6 @@
 ﻿import prisma from "../config/database";
 import { DeadlineRecord } from "../domain/deadline.domain";
+import { ReminderService } from "../services/reminder.service";
 
 export interface CreateManualDeadlineData {
   user_id: string;
@@ -18,6 +19,10 @@ export interface IDeadlineRepository {
 }
 
 export class PrismaDeadlineRepository implements IDeadlineRepository {
+  constructor(
+    private readonly reminderService: ReminderService = new ReminderService()
+  ) {}
+
   async findAllByUserId(userId: string): Promise<DeadlineRecord[]> {
     const rows = await prisma.deadline.findMany({
       where: {
@@ -71,39 +76,50 @@ export class PrismaDeadlineRepository implements IDeadlineRepository {
   async createManualDeadline(
     data: CreateManualDeadlineData
   ): Promise<DeadlineRecord> {
-    const created = await prisma.deadline.create({
-      data: {
-        user_id: data.user_id,
-        course_id: data.course_id,
-        title: data.title,
-        due_at: data.due_at,
-        source: "MANUAL",
-        classroom_id: null,
-        completed: false,
-        completed_at: null,
-      },
-      include: {
-        course: {
-          select: {
-            name: true,
+    return prisma.$transaction(async (tx) => {
+      const created = await tx.deadline.create({
+        data: {
+          user_id: data.user_id,
+          course_id: data.course_id,
+          title: data.title,
+          due_at: data.due_at,
+          source: "MANUAL",
+          classroom_id: null,
+          completed: false,
+          completed_at: null,
+        },
+        include: {
+          course: {
+            select: {
+              name: true,
+            },
           },
         },
-      },
-    });
+      });
 
-    return {
-      id: created.id,
-      user_id: created.user_id,
-      course_id: created.course_id,
-      course_name: created.course?.name ?? null,
-      title: created.title,
-      due_at: created.due_at,
-      source: created.source,
-      classroom_id: created.classroom_id,
-      completed: created.completed,
-      completed_at: created.completed_at,
-      created_at: created.created_at,
-      updated_at: created.updated_at,
-    };
+      await this.reminderService.scheduleForDeadline(
+        {
+          deadlineId: created.id,
+          userId: created.user_id,
+          dueAt: created.due_at,
+        },
+        tx
+      );
+
+      return {
+        id: created.id,
+        user_id: created.user_id,
+        course_id: created.course_id,
+        course_name: created.course?.name ?? null,
+        title: created.title,
+        due_at: created.due_at,
+        source: created.source,
+        classroom_id: created.classroom_id,
+        completed: created.completed,
+        completed_at: created.completed_at,
+        created_at: created.created_at,
+        updated_at: created.updated_at,
+      };
+    });
   }
 }
