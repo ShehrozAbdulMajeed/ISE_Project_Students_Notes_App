@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -24,9 +23,10 @@ model User {
   emailVerified Boolean       @default(false)
   accountStatus AccountStatus @default(ACTIVE)
 
-  authMethods             AuthMethod[]
-  verificationTokens      EmailVerificationToken[]
-  sessions UserSession[]
+  authMethods        AuthMethod[]
+  verificationTokens EmailVerificationToken[]
+  sessions           UserSession[]
+  folders            Folder[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -63,7 +63,6 @@ model EmailVerificationToken {
   @@index([userId, expiresAt])
 }
 
-
 model UserSession {
   id               String    @id @default(uuid()) @db.Uuid
   userId           String    @db.Uuid
@@ -81,4 +80,23 @@ model UserSession {
   updatedAt DateTime @updatedAt
 
   @@index([userId, revokedAt, expiresAt])
+}
+
+model Folder {
+  id       String  @id @default(uuid()) @db.Uuid
+  userId   String  @db.Uuid
+  name     String
+  keyword  String?
+  parentId String? @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  parent   Folder?  @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children Folder[] @relation("FolderHierarchy")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, parentId])
+  @@index([parentId])
 }

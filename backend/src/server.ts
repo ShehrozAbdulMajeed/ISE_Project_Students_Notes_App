@@ -5,6 +5,7 @@ import dotenv from "dotenv";
 import prisma from "./config/database";
 import authRoutes from "./routes/auth.routes";
 import cookieParser from "cookie-parser";
+import folderRoutes from "./routes/folder.routes";
 
 dotenv.config();
 
@@ -42,6 +43,7 @@ app.get("/api/db-test", async (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/folders", folderRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
