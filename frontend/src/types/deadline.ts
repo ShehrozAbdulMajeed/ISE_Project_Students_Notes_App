@@ -10,3 +10,17 @@ export interface DeadlineItem {
   completed: boolean;
   completedAt: string | null;
 }
+
+export interface CourseItem {
+  id: string;
+  name: string;
+  classroomId: string | null;
+}
+
+export interface CreateDeadlinePayload {
+  title: string;
+  course_id: string;
+  dueDate: string;
+  dueTime: string;
+  dueAt?: string;
+}

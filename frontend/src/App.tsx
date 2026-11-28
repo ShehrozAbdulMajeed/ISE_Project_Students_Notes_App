@@ -1,7 +1,8 @@
-﻿import { useEffect, useState } from "react";
-import type { DeadlineItem } from "./types/deadline";
-import { fetchDeadlines } from "./services/deadlineApi";
+﻿import { useCallback, useEffect, useState } from "react";
+import type { CourseItem, DeadlineItem } from "./types/deadline";
+import { fetchCourses, fetchDeadlines } from "./services/deadlineApi";
 import { DeadlineList } from "./components/DeadlineList";
+import { AddDeadlineForm } from "./components/AddDeadlineForm";
 
 const DEV_USERS = [
   { label: "User A (Tayyab - 5 deadlines)", id: "11111111-1111-4111-8111-111111111111" },
@@ -13,33 +14,43 @@ const DEV_USERS = [
 function App() {
   const [selectedUserId, setSelectedUserId] = useState(DEV_USERS[0].id);
   const [deadlines, setDeadlines] = useState<DeadlineItem[]>([]);
+  const [courses, setCourses] = useState<CourseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const items = await fetchDeadlines(selectedUserId);
-        if (active) setDeadlines(items);
-      } catch (err) {
-        if (active) {
-          setDeadlines([]);
-          setError(err instanceof Error ? err.message : "Failed to load deadlines");
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
+  const loadData = useCallback(async (userId: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [deadlineItems, courseItems] = await Promise.all([
+        fetchDeadlines(userId),
+        fetchCourses(userId),
+      ]);
+      setDeadlines(deadlineItems);
+      setCourses(courseItems);
+    } catch (err) {
+      setDeadlines([]);
+      setCourses([]);
+      setError(err instanceof Error ? err.message : "Failed to load deadlines");
+    } finally {
+      setLoading(false);
     }
+  }, []);
 
-    load();
-    return () => {
-      active = false;
-    };
-  }, [selectedUserId]);
+  useEffect(() => {
+    loadData(selectedUserId);
+  }, [selectedUserId, loadData]);
+
+  function handleDeadlineCreated() {
+    // Re-fetch from backend so S04 chronological sorting is preserved immediately
+    loadData(selectedUserId);
+  }
+
+  function handleCourseCreated(newCourse: CourseItem) {
+    setCourses((prev) =>
+      [...prev, newCourse].sort((a, b) => a.name.localeCompare(b.name))
+    );
+  }
 
   return (
     <main style={{ maxWidth: "820px", margin: "40px auto", padding: "0 20px", fontFamily: "system-ui, sans-serif" }}>
@@ -69,6 +80,15 @@ function App() {
           </select>
         </div>
       </header>
+
+      {selectedUserId && (
+        <AddDeadlineForm
+          userId={selectedUserId}
+          courses={courses}
+          onCourseCreated={handleCourseCreated}
+          onDeadlineCreated={handleDeadlineCreated}
+        />
+      )}
 
       <DeadlineList deadlines={deadlines} loading={loading} error={error} />
     </main>
