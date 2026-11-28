@@ -5,8 +5,7 @@ import app from "../src/app";
 import prisma from "../src/config/database";
 import { ReminderService } from "../src/services/reminder.service";
 
-const USER_A_ID = "11111111-1111-4111-8111-111111111111";
-const USER_S17_ID = "33333333-3333-4333-8333-333333333333";
+const USER_S17_ID = "44444444-4444-4444-8444-444444444444";
 const COURSE_S17_ID = "cccccccc-cccc-4ccc-8ccc-ccccccccccc1";
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
@@ -14,13 +13,11 @@ let server: http.Server;
 let baseUrl = "";
 
 before(async () => {
-  await prisma.reminder.deleteMany({ where: { user_id: USER_A_ID } });
-  await prisma.deadline.deleteMany({ where: { user_id: USER_A_ID, source: "MANUAL" } });
 
   await prisma.user.upsert({
     where: { id: USER_S17_ID },
     update: {},
-    create: { id: USER_S17_ID, email: "tayyab.s17@example.com" },
+    create: { id: USER_S17_ID, email: "tayyab.s17.isolated@example.com" },
   });
 
   await prisma.course.upsert({
