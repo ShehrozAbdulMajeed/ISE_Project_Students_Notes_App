@@ -1,8 +1,20 @@
-import prisma from "../config/database";
+﻿import prisma from "../config/database";
 import { DeadlineRecord } from "../domain/deadline.domain";
+
+export interface CreateManualDeadlineData {
+  user_id: string;
+  course_id: string;
+  title: string;
+  due_at: Date;
+}
 
 export interface IDeadlineRepository {
   findAllByUserId(userId: string): Promise<DeadlineRecord[]>;
+  findOwnedCourseById(
+    courseId: string,
+    userId: string
+  ): Promise<{ id: string; name: string } | null>;
+  createManualDeadline(data: CreateManualDeadlineData): Promise<DeadlineRecord>;
 }
 
 export class PrismaDeadlineRepository implements IDeadlineRepository {
@@ -38,5 +50,60 @@ export class PrismaDeadlineRepository implements IDeadlineRepository {
       created_at: row.created_at,
       updated_at: row.updated_at,
     }));
+  }
+
+  async findOwnedCourseById(
+    courseId: string,
+    userId: string
+  ): Promise<{ id: string; name: string } | null> {
+    return prisma.course.findFirst({
+      where: {
+        id: courseId,
+        user_id: userId,
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+    });
+  }
+
+  async createManualDeadline(
+    data: CreateManualDeadlineData
+  ): Promise<DeadlineRecord> {
+    const created = await prisma.deadline.create({
+      data: {
+        user_id: data.user_id,
+        course_id: data.course_id,
+        title: data.title,
+        due_at: data.due_at,
+        source: "MANUAL",
+        classroom_id: null,
+        completed: false,
+        completed_at: null,
+      },
+      include: {
+        course: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    });
+
+    return {
+      id: created.id,
+      user_id: created.user_id,
+      course_id: created.course_id,
+      course_name: created.course?.name ?? null,
+      title: created.title,
+      due_at: created.due_at,
+      source: created.source,
+      classroom_id: created.classroom_id,
+      completed: created.completed,
+      completed_at: created.completed_at,
+      created_at: created.created_at,
+      updated_at: created.updated_at,
+    };
   }
 }
