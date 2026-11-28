@@ -1,7 +1,8 @@
-import express, { Request, Response, NextFunction } from "express";
+﻿import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import prisma from "./config/database";
 import deadlineRoutes from "./routes/deadline.routes";
+import courseRoutes from "./routes/course.routes";
 
 const app = express();
 
@@ -35,6 +36,7 @@ app.get("/api/db-test", async (_req, res) => {
 });
 
 app.use("/api/deadlines", deadlineRoutes);
+app.use("/api/courses", courseRoutes);
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   console.error("Unhandled API error:", err);
