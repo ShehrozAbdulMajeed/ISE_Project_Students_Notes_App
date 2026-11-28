@@ -8,6 +8,8 @@ import authRoutes from "./routes/auth.routes";
 import deadlineRoutes from "./routes/deadline.routes";
 import courseRoutes from "./routes/course.routes";
 
+import classroomRoutes from "./routes/classroom.routes";
+
 const app = express();
 
 app.use(cors());
@@ -47,6 +49,7 @@ app.use("/api/auth", authRoutes);
 // Deadlines and courses
 app.use("/api/deadlines", deadlineRoutes);
 app.use("/api/courses", courseRoutes);
+app.use("/api/classroom", classroomRoutes);
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   console.error("Unhandled API error:", err);

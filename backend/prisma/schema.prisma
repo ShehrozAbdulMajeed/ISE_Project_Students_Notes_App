@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -23,6 +22,11 @@ enum DeadlineSource {
   CLASSROOM
 }
 
+enum ClassroomConnectionStatus {
+  CONNECTED
+  REAUTH_REQUIRED
+}
+
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique
@@ -35,6 +39,9 @@ model User {
 
   courses   Course[]
   deadlines Deadline[]
+
+  classroomIntegration ClassroomIntegration?
+  classroomOAuthStates ClassroomOAuthState[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -120,4 +127,37 @@ model Deadline {
   course Course? @relation(fields: [course_id], references: [id], onDelete: SetNull)
 
   @@index([user_id, due_at])
+}
+
+model ClassroomIntegration {
+  id                    String                    @id @default(uuid()) @db.Uuid
+  userId                String                    @unique @db.Uuid
+  googleAccountId       String
+  googleEmail           String
+  accessTokenEncrypted  String                    @db.Text
+  refreshTokenEncrypted String?                   @db.Text
+  tokenExpiresAt        DateTime?
+  status                ClassroomConnectionStatus @default(CONNECTED)
+  connectedAt           DateTime                  @default(now())
+  lastSuccessfulSyncAt  DateTime?
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([googleAccountId])
+}
+
+model ClassroomOAuthState {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  stateHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
