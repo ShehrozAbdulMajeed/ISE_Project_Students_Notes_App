@@ -23,3 +23,19 @@ Thumbs.db
 
 # Temporary files
 *.tmp
+
+# Local file uploads
+/backend/uploads/
+
+# Local test artifacts
+/cookies.txt
+/test-upload.txt
+
+# Local file uploads
+/backend/uploads/
+
+# Local test artifacts
+/cookies.txt
+/ownership-cookies.txt
+/test-upload.txt
+/downloaded-test.txt
