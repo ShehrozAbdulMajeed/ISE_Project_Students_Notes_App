@@ -1,6 +1,9 @@
+
 import { NextFunction, Request, Response } from "express";
 import { findValidSession } from "../services/session.service";
 import prisma from "../config/database";
+
+export type AuthenticatedRequest = Request;
 
 declare global {
   namespace Express {
@@ -53,14 +56,6 @@ export async function authenticate(
         },
       });
 
-res.cookie("session", token, {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
-  path: "/",
-  maxAge: inactivityLimit,
-});
-
       res.clearCookie("session", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
@@ -74,13 +69,20 @@ res.cookie("session", token, {
       });
     }
 
-    // Only authenticated user activity refreshes the inactivity timer.
     await prisma.userSession.update({
       where: { id: session.id },
       data: {
         lastActivityAt: now,
         expiresAt: new Date(now.getTime() + inactivityLimit),
       },
+    });
+
+    res.cookie("session", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: inactivityLimit,
     });
 
     req.user = {
@@ -99,3 +101,6 @@ res.cookie("session", token, {
     });
   }
 }
+
+// Both names use the same real session validation.
+export const requireAuth = authenticate;
