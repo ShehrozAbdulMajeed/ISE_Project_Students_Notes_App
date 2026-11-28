@@ -1,9 +1,10 @@
-﻿import type { DeadlineItem } from "../types/deadline";
+import type { DeadlineItem } from "../types/deadline";
 
 interface DeadlineListProps {
   deadlines: DeadlineItem[];
   loading: boolean;
   error: string | null;
+  onEditClick?: (deadline: DeadlineItem) => void;
 }
 
 function formatDueDate(dueAt: string | null): string {
@@ -15,7 +16,12 @@ function formatDueDate(dueAt: string | null): string {
   });
 }
 
-export function DeadlineList({ deadlines, loading, error }: DeadlineListProps) {
+export function DeadlineList({
+  deadlines,
+  loading,
+  error,
+  onEditClick,
+}: DeadlineListProps) {
   if (loading) {
     return <p style={{ color: "#555" }}>Loading deadlines...</p>;
   }
@@ -118,11 +124,32 @@ export function DeadlineList({ deadlines, loading, error }: DeadlineListProps) {
             </div>
           </div>
 
-          <div style={{ textAlign: "right", fontSize: "14px", color: item.dueAt ? "#2d3748" : "#718096" }}>
-            <div style={{ fontWeight: 500 }}>{formatDueDate(item.dueAt)}</div>
-            <div style={{ fontSize: "12px", marginTop: "4px", color: "#718096" }}>
-              {item.completed ? "Done" : "Pending"}
+          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+            <div style={{ textAlign: "right", fontSize: "14px", color: item.dueAt ? "#2d3748" : "#718096" }}>
+              <div style={{ fontWeight: 500 }}>{formatDueDate(item.dueAt)}</div>
+              <div style={{ fontSize: "12px", marginTop: "4px", color: "#718096" }}>
+                {item.completed ? "Done" : "Pending"}
+              </div>
             </div>
+
+            {onEditClick && (
+              <button
+                type="button"
+                onClick={() => onEditClick(item)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  backgroundColor: "#f8fafc",
+                  color: "#1e293b",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Edit
+              </button>
+            )}
           </div>
         </li>
       ))}
