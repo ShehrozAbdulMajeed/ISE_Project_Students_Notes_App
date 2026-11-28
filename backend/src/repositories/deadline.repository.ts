@@ -33,6 +33,7 @@ export interface IDeadlineRepository {
     deadlineId: string,
     completed: boolean
   ): Promise<DeadlineRecord>;
+  deleteDeadline(deadlineId: string): Promise<void>;
 }
 
 export class PrismaDeadlineRepository implements IDeadlineRepository {
@@ -273,6 +274,17 @@ export class PrismaDeadlineRepository implements IDeadlineRepository {
         created_at: updated.created_at,
         updated_at: updated.updated_at,
       };
+    });
+  }
+
+  async deleteDeadline(deadlineId: string): Promise<void> {
+    await prisma.$transaction(async (tx) => {
+      await this.reminderService.cancelReminder(deadlineId, tx);
+      await tx.deadline.delete({
+        where: {
+          id: deadlineId,
+        },
+      });
     });
   }
 }

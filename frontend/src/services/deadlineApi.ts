@@ -158,3 +158,27 @@ export async function toggleDeadlineComplete(
 
   return payload.data;
 }
+
+export async function deleteDeadline(
+  userId: string,
+  deadlineId: string
+): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/deadlines/${deadlineId}`, {
+    method: "DELETE",
+    headers: {
+      ...(userId ? { "x-dev-user-id": userId } : {}),
+    },
+  });
+
+  const payload = await response.json().catch(() => ({}));
+
+  if (response.status === 401) {
+    throw new Error("Unauthorized (401): Please select a valid logged-in user.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      payload.message || `Failed to delete deadline (${response.status})`
+    );
+  }
+}

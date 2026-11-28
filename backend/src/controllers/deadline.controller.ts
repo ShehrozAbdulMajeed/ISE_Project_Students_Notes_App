@@ -169,4 +169,40 @@ export class DeadlineController {
       next(error);
     }
   };
+
+  deleteDeadline = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const userId = req.user!.id;
+      const { id } = req.params;
+
+      if (!isValidUuid(id)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid deadline id format.",
+        });
+        return;
+      }
+
+      const cleanId = id.trim();
+      await this.deadlineService.deleteDeadline(userId, cleanId);
+
+      res.status(200).json({
+        success: true,
+        data: { id: cleanId },
+      });
+    } catch (error) {
+      if (error instanceof DeadlineNotFoundOrForbiddenError) {
+        res.status(404).json({
+          success: false,
+          message: error.message,
+        });
+        return;
+      }
+      next(error);
+    }
+  };
 }

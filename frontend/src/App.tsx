@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { CourseItem, DeadlineItem } from "./types/deadline";
 import {
+  deleteDeadline,
   fetchCourses,
   fetchDeadlines,
   toggleDeadlineComplete,
@@ -24,6 +25,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [editingDeadline, setEditingDeadline] = useState<DeadlineItem | null>(null);
   const [togglingIds, setTogglingIds] = useState<Record<string, boolean>>({});
+  const [deletingIds, setDeletingIds] = useState<Record<string, boolean>>({});
 
   const loadData = useCallback(async (userId: string) => {
     setLoading(true);
@@ -81,6 +83,25 @@ function App() {
     }
   }
 
+  async function handleDeleteConfirm(target: DeadlineItem) {
+    if (!selectedUserId) return;
+    setDeletingIds((prev) => ({ ...prev, [target.id]: true }));
+    try {
+      await deleteDeadline(selectedUserId, target.id);
+      setDeadlines((prev) => prev.filter((item) => item.id !== target.id));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to delete deadline"
+      );
+    } finally {
+      setDeletingIds((prev) => {
+        const next = { ...prev };
+        delete next[target.id];
+        return next;
+      });
+    }
+  }
+
   function handleCourseCreated(newCourse: CourseItem) {
     setCourses((prev) =>
       [...prev, newCourse].sort((a, b) => a.name.localeCompare(b.name))
@@ -130,8 +151,10 @@ function App() {
         loading={loading}
         error={error}
         togglingIds={togglingIds}
+        deletingIds={deletingIds}
         onToggleComplete={selectedUserId ? handleToggleComplete : undefined}
         onEditClick={selectedUserId ? (d) => setEditingDeadline(d) : undefined}
+        onDeleteConfirm={selectedUserId ? handleDeleteConfirm : undefined}
       />
 
       {editingDeadline && selectedUserId && (

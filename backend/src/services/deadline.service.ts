@@ -117,4 +117,17 @@ export class DeadlineService {
 
     return toDeadlineViewDTO(updated);
   }
+
+  async deleteDeadline(userId: string, deadlineId: string): Promise<void> {
+    const existing = await this.deadlineRepository.findOwnedDeadlineById(
+      deadlineId,
+      userId
+    );
+
+    if (!existing) {
+      throw new DeadlineNotFoundOrForbiddenError();
+    }
+
+    await this.deadlineRepository.deleteDeadline(existing.id);
+  }
 }
