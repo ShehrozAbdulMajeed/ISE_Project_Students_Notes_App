@@ -19,6 +19,22 @@ type Deadline = {
   completedAt: string | null;
 };
 
+type Folder = {
+  id: string;
+  name: string;
+  keyword: string | null;
+  parentId: string | null;
+};
+
+type FileItem = {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  size: string;
+  folderId: string | null;
+  createdAt: string;
+};
+
 type User = {
   id: string;
   email: string;
@@ -31,6 +47,13 @@ function App() {
 const [isRegistering, setIsRegistering] = useState(false);
   const [courses, setCourses] = useState<Course[]>([]);
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
+const [folders, setFolders] = useState<Folder[]>([]);
+const [files, setFiles] = useState<FileItem[]>([]);
+const [folderPath, setFolderPath] = useState<Folder[]>([]);
+const [workspaceLoading, setWorkspaceLoading] = useState(false);
+const [workspaceError, setWorkspaceError] = useState("");
+
+
   const [courseId, setCourseId] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -85,12 +108,69 @@ const [messageType, setMessageType] = useState<"success" | "error">("error");
     await Promise.all([loadCourses(), loadDeadlines()]);
   }
 
+async function loadWorkspace(folderId?: string) {
+  setWorkspaceLoading(true);
+  setWorkspaceError("");
+
+  try {
+    const folderParams = new URLSearchParams();
+    const fileParams = new URLSearchParams();
+
+    if (folderId) {
+      folderParams.set("parentId", folderId);
+      fileParams.set("folderId", folderId);
+    }
+
+    const folderQuery = folderParams.toString();
+    const fileQuery = fileParams.toString();
+
+    const [folderResult, fileResult] = await Promise.all([
+      request(`/folders${folderQuery ? `?${folderQuery}` : ""}`),
+      request(`/files${fileQuery ? `?${fileQuery}` : ""}`),
+    ]);
+
+    setFolders(folderResult.data ?? []);
+    setFiles(fileResult.data ?? []);
+  } catch (error) {
+    setWorkspaceError(
+      error instanceof Error
+        ? error.message
+        : "Could not load folders and files."
+    );
+  } finally {
+    setWorkspaceLoading(false);
+  }
+}
+
+async function openFolder(folder: Folder) {
+  const nextPath = [...folderPath, folder];
+
+  setFolderPath(nextPath);
+  await loadWorkspace(folder.id);
+}
+
+async function goToParentFolder() {
+  const nextPath = folderPath.slice(0, -1);
+
+  setFolderPath(nextPath);
+
+  const parent = nextPath[nextPath.length - 1];
+
+  await loadWorkspace(parent?.id);
+}
+
+async function goToRootFolder() {
+  setFolderPath([]);
+  await loadWorkspace();
+}
+
   useEffect(() => {
     async function checkSession() {
       try {
         const result = await request("/auth/me");
         setUser(result.data);
-        await loadDashboard();
+await loadDashboard();
+await loadWorkspace();
       } catch {
         setUser(null);
       } finally {
@@ -113,9 +193,9 @@ const [messageType, setMessageType] = useState<"success" | "error">("error");
       });
 
       setUser(result.data);
-      setPassword("");
-      await loadDashboard();
-    } catch (error) {
+setPassword("");
+await loadDashboard();
+await loadWorkspace();    } catch (error) {
       setMessage(error instanceof Error ? error.message : "Login failed.");
 setMessageType("error");
     } finally {
@@ -210,6 +290,10 @@ setMessageType("error");
       setUser(null);
       setCourses([]);
       setDeadlines([]);
+setFolders([]);
+setFiles([]);
+setFolderPath([]);
+setWorkspaceError("");
       setCourseId("");
       setFrom("");
       setTo("");
@@ -305,7 +389,119 @@ setMessageType("error");
           Log out
         </button>
       </header>
+      <section className="workspace-section">
+        <div className="section-heading">
+          <div>
+            <h2>My folders and files</h2>
+            <p className="muted">
+              Browse your folders and view their files.
+            </p>
+          </div>
+        </div>
 
+        <div className="workspace-toolbar">
+          <div className="breadcrumbs">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={goToRootFolder}
+              disabled={folderPath.length === 0 || workspaceLoading}
+            >
+              Root
+            </button>
+
+            {folderPath.map((folder, index) => (
+              <span key={folder.id} className="breadcrumb-item">
+                <span> / </span>
+                <button
+                  type="button"
+                  className="breadcrumb-button"
+                  disabled={workspaceLoading}
+                  onClick={async () => {
+                    const nextPath = folderPath.slice(0, index + 1);
+                    setFolderPath(nextPath);
+                    await loadWorkspace(folder.id);
+                  }}
+                >
+                  {folder.name}
+                </button>
+              </span>
+            ))}
+          </div>
+
+          {folderPath.length > 0 && (
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={goToParentFolder}
+              disabled={workspaceLoading}
+            >
+              Back
+            </button>
+          )}
+        </div>
+
+        {workspaceError && (
+          <p className="message error">{workspaceError}</p>
+        )}
+
+        {workspaceLoading ? (
+          <p className="muted">Loading folders and files...</p>
+        ) : (
+          <>
+            <h3 className="workspace-subheading">Folders</h3>
+
+            {folders.length === 0 ? (
+              <div className="empty-state">
+                <p>No folders in this location.</p>
+              </div>
+            ) : (
+              <div className="folder-grid">
+                {folders.map((folder) => (
+                  <button
+                    type="button"
+                    className="folder-card"
+                    key={folder.id}
+                    onClick={() => openFolder(folder)}
+                  >
+                    <span className="folder-icon">📁</span>
+                    <span className="folder-name">{folder.name}</span>
+                    <span className="folder-open">Open folder →</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <h3 className="workspace-subheading">Files</h3>
+
+            {files.length === 0 ? (
+              <div className="empty-state">
+                <p>No files in this location.</p>
+              </div>
+            ) : (
+              <div className="file-list">
+                {files.map((file) => (
+                  <article className="file-card" key={file.id}>
+                    <div>
+                      <h3>📄 {file.originalName}</h3>
+                      <p className="muted">{file.mimeType}</p>
+                    </div>
+
+                    <div className="file-details">
+                      <span>
+                        {(Number(file.size) / 1024).toFixed(1)} KB
+                      </span>
+                      <span>
+                        {new Date(file.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </section>
       <section className="filter-card">
         <div className="section-heading">
           <div>
