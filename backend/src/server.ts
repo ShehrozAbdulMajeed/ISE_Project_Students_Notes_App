@@ -1,57 +1,22 @@
-
-import express from "express";
-import cors from "cors";
 import dotenv from "dotenv";
-import cookieParser from "cookie-parser";
+import type { Express } from "express";
 
-import prisma from "./config/database";
-import authRoutes from "./routes/auth.routes";
-import fileRoutes from "./routes/file.routes";
-import folderRoutes from "./routes/folder.routes";
-
+// Load environment variables before starting the app or worker.
 dotenv.config({ path: "../.env" });
 dotenv.config();
 
-const app = express();
-const PORT = process.env.PORT || 5000;
+async function startServer() {
+  const appModule = await import("./app.js");
+  const workerModule = await import("./workers/reminder.worker.js");
 
-app.use(cors());
-app.use(express.json());
-app.use(cookieParser());
+  const app = appModule.default as unknown as Express;
+  const PORT = process.env.PORT || 5000;
 
-// API routes
-app.use("/api/auth", authRoutes);
-app.use("/api/files", fileRoutes);
-app.use("/api/folders", folderRoutes);
-
-// Health check
-app.get("/api/health", (_req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Student Notes API is running!",
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
   });
-});
 
-// Database connection test
-app.get("/api/db-test", async (_req, res) => {
-  try {
-    const users = await prisma.user.findMany();
+  workerModule.startReminderWorker();
+}
 
-    res.status(200).json({
-      success: true,
-      message: "Database connection successful!",
-      totalUsers: users.length,
-    });
-  } catch (error) {
-    console.error("Database error:", error);
-
-    res.status(500).json({
-      success: false,
-      message: "Database connection failed.",
-    });
-  }
-});
-
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+void startServer();

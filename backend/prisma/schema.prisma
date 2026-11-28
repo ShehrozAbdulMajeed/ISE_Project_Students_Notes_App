@@ -18,6 +18,18 @@ enum AuthProvider {
   GOOGLE
 }
 
+enum DeadlineSource {
+  MANUAL
+  CLASSROOM
+}
+
+enum ReminderStatus {
+  PENDING
+  PROCESSING
+  SENT
+  CANCELLED
+}
+
 model User {
   id            String        @id @default(uuid()) @db.Uuid
   email         String        @unique
@@ -29,6 +41,10 @@ model User {
   sessions           UserSession[]
   files              File[]
   folders            Folder[]
+  courses            Course[]
+  deadlines          Deadline[]
+  reminders          Reminder[]
+  pushSubscriptions  PushSubscription[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -118,4 +134,65 @@ model Folder {
 
   @@index([userId, parentId])
   @@index([parentId])
+}
+
+model Course {
+  id           String     @id @default(uuid()) @db.Uuid
+  user_id      String     @db.Uuid
+  name         String
+  classroom_id String?
+  created_at   DateTime   @default(now())
+
+  user      User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  deadlines Deadline[]
+
+  @@index([user_id])
+}
+
+model Deadline {
+  id           String         @id @default(uuid()) @db.Uuid
+  user_id      String         @db.Uuid
+  course_id    String?        @db.Uuid
+  title        String
+  due_at       DateTime?
+  source       DeadlineSource
+  classroom_id String?
+  completed    Boolean        @default(false)
+  completed_at DateTime?
+  created_at   DateTime       @default(now())
+  updated_at   DateTime       @updatedAt
+
+  user     User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  course   Course?   @relation(fields: [course_id], references: [id], onDelete: SetNull)
+  reminder Reminder?
+
+  @@index([user_id, due_at])
+}
+
+model Reminder {
+  id           String         @id @default(uuid()) @db.Uuid
+  deadline_id  String         @unique @db.Uuid
+  user_id      String         @db.Uuid
+  scheduled_at DateTime
+  status       ReminderStatus @default(PENDING)
+  created_at   DateTime       @default(now())
+  updated_at   DateTime       @updatedAt
+  processing_at DateTime?
+
+  deadline Deadline @relation(fields: [deadline_id], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, status, scheduled_at])
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
