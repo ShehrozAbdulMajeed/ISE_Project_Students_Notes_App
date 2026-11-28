@@ -6,6 +6,7 @@ import {
 import { IDeadlineRepository } from "../repositories/deadline.repository";
 import {
   ValidatedCreateDeadlineInput,
+  ValidatedToggleCompleteInput,
   ValidatedUpdateDeadlineInput,
 } from "../validators/deadline.validator";
 
@@ -88,6 +89,31 @@ export class DeadlineService {
       title: input.title,
       due_at: input.due_at,
     });
+
+    return toDeadlineViewDTO(updated);
+  }
+
+  async toggleDeadlineComplete(
+    userId: string,
+    deadlineId: string,
+    input: ValidatedToggleCompleteInput
+  ): Promise<DeadlineViewDTO> {
+    const existing = await this.deadlineRepository.findOwnedDeadlineById(
+      deadlineId,
+      userId
+    );
+
+    if (!existing) {
+      throw new DeadlineNotFoundOrForbiddenError();
+    }
+
+    const nextCompleted =
+      input.completed !== undefined ? input.completed : !existing.completed;
+
+    const updated = await this.deadlineRepository.setDeadlineCompletion(
+      existing.id,
+      nextCompleted
+    );
 
     return toDeadlineViewDTO(updated);
   }

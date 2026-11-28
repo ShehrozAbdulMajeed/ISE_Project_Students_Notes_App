@@ -181,3 +181,32 @@ export function validateUpdateDeadlineInput(
     },
   };
 }
+export interface ValidatedToggleCompleteInput {
+  completed?: boolean;
+}
+
+export function validateToggleCompleteInput(
+  body: unknown
+): ValidationResult<ValidatedToggleCompleteInput> {
+  if (body === undefined || body === null || body === "") {
+    return { ok: true, value: {} };
+  }
+
+  if (typeof body !== "object") {
+    return { ok: false, message: "Request body must be a JSON object." };
+  }
+
+  const payload = body as Record<string, unknown>;
+  if (payload.completed === undefined) {
+    return { ok: true, value: {} };
+  }
+
+  if (typeof payload.completed !== "boolean") {
+    return { ok: false, message: "Field 'completed' must be a boolean." };
+  }
+
+  return {
+    ok: true,
+    value: { completed: payload.completed },
+  };
+}

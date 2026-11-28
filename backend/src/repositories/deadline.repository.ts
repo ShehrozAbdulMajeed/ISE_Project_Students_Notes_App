@@ -29,6 +29,10 @@ export interface IDeadlineRepository {
   ): Promise<DeadlineRecord | null>;
   createManualDeadline(data: CreateManualDeadlineData): Promise<DeadlineRecord>;
   updateDeadline(data: UpdateDeadlineData): Promise<DeadlineRecord>;
+  setDeadlineCompletion(
+    deadlineId: string,
+    completed: boolean
+  ): Promise<DeadlineRecord>;
 }
 
 export class PrismaDeadlineRepository implements IDeadlineRepository {
@@ -193,6 +197,58 @@ export class PrismaDeadlineRepository implements IDeadlineRepository {
       });
 
       if (!updated.completed) {
+        await this.reminderService.rescheduleReminder(
+          {
+            deadlineId: updated.id,
+            userId: updated.user_id,
+            newDueAt: updated.due_at,
+          },
+          tx
+        );
+      }
+
+      return {
+        id: updated.id,
+        user_id: updated.user_id,
+        course_id: updated.course_id,
+        course_name: updated.course?.name ?? null,
+        title: updated.title,
+        due_at: updated.due_at,
+        source: updated.source,
+        classroom_id: updated.classroom_id,
+        completed: updated.completed,
+        completed_at: updated.completed_at,
+        created_at: updated.created_at,
+        updated_at: updated.updated_at,
+      };
+    });
+  }
+
+  async setDeadlineCompletion(
+    deadlineId: string,
+    completed: boolean
+  ): Promise<DeadlineRecord> {
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.deadline.update({
+        where: {
+          id: deadlineId,
+        },
+        data: {
+          completed,
+          completed_at: completed ? new Date() : null,
+        },
+        include: {
+          course: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      });
+
+      if (completed) {
+        await this.reminderService.cancelReminder(updated.id, tx);
+      } else {
         await this.reminderService.rescheduleReminder(
           {
             deadlineId: updated.id,
