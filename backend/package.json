@@ -1,31 +1,33 @@
-{
-  "name": "backend",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "build": "tsc",
-    "start": "node dist/server.js",
-    "db:seed": "tsx prisma/seed.ts",
-    "test": "tsx --test tests/s04-view-deadlines.test.ts"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
-  "devDependencies": {
-    "@types/cors": "^2.8.19",
-    "@types/express": "^5.0.6",
-    "@types/node": "^26.6.11",
-    "prisma": "^6.19.3",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
-  },
-  "dependencies": {
-    "@prisma/client": "^6.19.3",
-    "cors": "^2.8.6",
-    "dotenv": "^16.6.1",
-    "express": "^5.3.0"
-  }
+﻿{
+    "name":  "backend",
+    "version":  "1.0.0",
+    "description":  "",
+    "main":  "index.js",
+    "scripts":  {
+                    "dev":  "tsx watch src/server.ts",
+                    "build":  "tsc",
+                    "start":  "node dist/server.js",
+                    "db:seed":  "tsx prisma/seed.ts",
+                    "test":  "tsx --test tests/*.test.ts"
+                },
+    "keywords":  [
+
+                 ],
+    "author":  "",
+    "license":  "ISC",
+    "type":  "commonjs",
+    "devDependencies":  {
+                            "@types/cors":  "^2.8.19",
+                            "@types/express":  "^5.0.6",
+                            "@types/node":  "^26.6.11",
+                            "prisma":  "^6.19.3",
+                            "tsx":  "^4.23.15",
+                            "typescript":  "^7.0.2"
+                        },
+    "dependencies":  {
+                         "@prisma/client":  "^6.19.3",
+                         "cors":  "^2.8.6",
+                         "dotenv":  "^16.6.1",
+                         "express":  "^5.3.0"
+                     }
 }
