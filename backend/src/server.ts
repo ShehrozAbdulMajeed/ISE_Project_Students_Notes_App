@@ -1,10 +1,14 @@
-import prisma from "./config/database";
+
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import fileRoutes from "./routes/file.routes";
-dotenv.config({ path: "../.env" });
+import cookieParser from "cookie-parser";
 
+import prisma from "./config/database";
+import authRoutes from "./routes/auth.routes";
+import fileRoutes from "./routes/file.routes";
+
+dotenv.config({ path: "../.env" });
 dotenv.config();
 
 const app = express();
@@ -12,9 +16,13 @@ const PORT = process.env.PORT || 5000;
 
 app.use(cors());
 app.use(express.json());
+app.use(cookieParser());
 
+// API routes
+app.use("/api/auth", authRoutes);
 app.use("/api/files", fileRoutes);
 
+// Health check
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
     success: true,
@@ -22,14 +30,9 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
-
+// Database connection test
 app.get("/api/db-test", async (_req, res) => {
   try {
-    await prisma.$connect();
-
     const users = await prisma.user.findMany();
 
     res.status(200).json({
@@ -45,4 +48,8 @@ app.get("/api/db-test", async (_req, res) => {
       message: "Database connection failed.",
     });
   }
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
 });
