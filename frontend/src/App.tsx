@@ -13,6 +13,8 @@ import {
 import { DeadlineList } from "./components/DeadlineList";
 import { AddDeadlineForm } from "./components/AddDeadlineForm";
 import { EditDeadlineModal } from "./components/EditDeadlineModal";
+import { uploadFile, downloadFile } from "./services/fileApi";
+import { createFolder } from "./services/folderApi";
 
 const API =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
@@ -58,6 +60,14 @@ function App() {
   const [courseId, setCourseId] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+
+const [selectedFile, setSelectedFile] = useState<File | null>(null);
+const [uploading, setUploading] = useState(false);
+
+const [folderName, setFolderName] = useState("");
+const [folderKeyword, setFolderKeyword] = useState("");
+const [creatingFolder, setCreatingFolder] = useState(false);
+
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -416,7 +426,61 @@ function App() {
     }
   }
 
- 
+ async function handleFileUpload() {
+  if (!selectedFile) return;
+
+  setUploading(true);
+  setWorkspaceError("");
+
+  try {
+    const currentFolderId = folderPath[folderPath.length - 1]?.id;
+
+    await uploadFile(selectedFile, currentFolderId);
+    setSelectedFile(null);
+    await loadWorkspace(currentFolderId);
+  } catch (err) {
+    setWorkspaceError(
+      err instanceof Error ? err.message : "File upload failed."
+    );
+  } finally {
+    setUploading(false);
+  }
+}
+
+
+async function handleCreateFolder() {
+  if (!folderName.trim()) {
+    setWorkspaceError("Please enter a folder name.");
+    return;
+  }
+
+  setCreatingFolder(true);
+  setWorkspaceError("");
+
+  try {
+    const currentFolderId = folderPath[folderPath.length - 1]?.id;
+
+    await createFolder(
+      folderName.trim(),
+      folderKeyword.trim() || undefined,
+      currentFolderId
+    );
+
+    setFolderName("");
+    setFolderKeyword("");
+
+    await loadWorkspace(currentFolderId);
+  } catch (err) {
+    setWorkspaceError(
+      err instanceof Error ? err.message : "Folder creation failed."
+    );
+  } finally {
+    setCreatingFolder(false);
+  }
+}
+
+
+
 
   if (loading) {
     return (
@@ -566,6 +630,57 @@ function App() {
           )}
         </div>
 
+
+<div className="folder-create-controls">
+  <input
+    type="text"
+    placeholder="Folder name"
+    value={folderName}
+    onChange={(event) => setFolderName(event.target.value)}
+    disabled={creatingFolder || workspaceLoading}
+  />
+
+  <input
+    type="text"
+    placeholder="Optional keyword"
+    value={folderKeyword}
+    onChange={(event) => setFolderKeyword(event.target.value)}
+    disabled={creatingFolder || workspaceLoading}
+  />
+
+  <button
+    type="button"
+    onClick={handleCreateFolder}
+    disabled={!folderName.trim() || creatingFolder || workspaceLoading}
+  >
+    {creatingFolder ? "Creating..." : "Create Folder"}
+  </button>
+</div>
+
+
+
+
+
+<div className="upload-controls">
+  <input
+    type="file"
+    accept=".pdf,.docx,.txt,.pptx,.jpg,.jpeg,.png"
+    onChange={(event) =>
+      setSelectedFile(event.target.files?.[0] ?? null)
+    }
+    disabled={uploading || workspaceLoading}
+  />
+
+  <button
+    type="button"
+    onClick={handleFileUpload}
+    disabled={!selectedFile || uploading}
+  >
+    {uploading ? "Uploading..." : "Upload file"}
+  </button>
+</div>
+
+
         {workspaceError && (
           <p className="message error">{workspaceError}</p>
         )}
@@ -620,7 +735,23 @@ function App() {
                         {new Date(file.createdAt).toLocaleDateString()}
                       </span>
                     </div>
-                  </article>
+
+<button
+  type="button"
+  className="secondary-button"
+  onClick={async () => {
+    try {
+      await downloadFile(file.id, file.originalName);
+    } catch (err) {
+      setWorkspaceError(
+        err instanceof Error ? err.message : "Download failed."
+      );
+    }
+  }}
+>
+  Download
+</button>
+</article>
                 ))}
               </div>
             )}

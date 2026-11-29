@@ -1,17 +1,16 @@
-
 {
   "name": "backend",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
   "scripts": {
-  "dev": "tsx watch src/server.ts",
-  "build": "tsc",
-  "start": "node dist/server.js",
-  "db:seed": "tsx prisma/seed.ts",
-  "test": "tsx --test --test-concurrency=1 tests/s04-view-deadlines.test.ts tests/s05-create-deadline.test.ts tests/s06-edit-deadline.test.ts tests/s07-mark-complete.test.ts tests/s08-delete-deadline.test.ts tests/s17-schedule-reminders.test.ts tests/token-encryption.test.ts",
-  "test:unit": "vitest run tests/oauth-state.spec.ts tests/deadline.repository.test.ts tests/deadline.validator.test.ts tests/folder.service.test.ts"
-},
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "db:seed": "tsx prisma/seed.ts",
+    "test": "tsx --test --test-concurrency=1 tests/s04-view-deadlines.test.ts tests/s05-create-deadline.test.ts tests/s06-edit-deadline.test.ts tests/s07-mark-complete.test.ts tests/s08-delete-deadline.test.ts tests/s17-schedule-reminders.test.ts tests/token-encryption.test.ts",
+   "test:unit": "vitest run tests/oauth-state.spec.ts tests/deadline.repository.test.ts tests/deadline.validator.test.ts tests/folder.service.test.ts tests/file-validation.test.ts tests/storage-quota.service.test.ts"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -21,6 +20,7 @@
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/node": "^26.6.11",
     "prisma": "^6.19.3",
     "tsx": "^4.23.15",
@@ -28,13 +28,17 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1179.0",
+    "@aws-sdk/lib-storage": "^3.1179.0",
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
     "express": "^5.3.0",
+    "file-type": "^22.3.0",
     "googleapis": "^190.0.0",
+    "multer": "^2.5.0",
     "node-cron": "^4.6.0"
   }
 }
