@@ -1,3 +1,4 @@
+
 import { Request, Response } from "express";
 import { getFiles } from "../services/file.service";
 
@@ -15,6 +16,11 @@ export async function getFilesController(req: Request, res: Response) {
         ? req.query.folderId
         : undefined;
 
+    const search =
+      typeof req.query.search === "string"
+        ? req.query.search.trim()
+        : undefined;
+
     if (
       folderId !== undefined &&
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
@@ -27,7 +33,11 @@ export async function getFilesController(req: Request, res: Response) {
       });
     }
 
-    const files = await getFiles(req.user.id, folderId);
+    const files = await getFiles(
+      req.user.id,
+      search ? undefined : folderId,
+      search
+    );
 
     return res.status(200).json({
       success: true,

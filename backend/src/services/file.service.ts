@@ -1,31 +1,39 @@
+
 import prisma from "../config/database";
 
-export async function getFiles(userId: string, folderId?: string) {
-  // If a folder is specified, verify that it belongs to this user.
-  if (folderId) {
+export async function getFiles(
+  userId: string,
+  folderId?: string,
+  search?: string
+) {
+  if (folderId && !search?.trim()) {
     const folder = await prisma.folder.findFirst({
       where: {
         id: folderId,
         userId,
       },
-      select: {
-        id: true,
-      },
+      select: { id: true },
     });
 
-    if (!folder) {
-      throw new Error("FOLDER_NOT_FOUND");
-    }
+    if (!folder) throw new Error("FOLDER_NOT_FOUND");
   }
 
   const files = await prisma.file.findMany({
     where: {
       userId,
-      folderId: folderId ?? null,
+      deletedAt: null,
+      ...(search?.trim()
+        ? {
+            originalName: {
+              contains: search.trim(),
+              mode: "insensitive",
+            },
+          }
+        : {
+            folderId: folderId ?? null,
+          }),
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    orderBy: { createdAt: "desc" },
     select: {
       id: true,
       originalName: true,
@@ -36,7 +44,6 @@ export async function getFiles(userId: string, folderId?: string) {
     },
   });
 
-  // Convert BigInt to string because JSON cannot serialize BigInt.
   return files.map((file) => ({
     ...file,
     size: file.size.toString(),

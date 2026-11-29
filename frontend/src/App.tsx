@@ -13,8 +13,10 @@ import {
 import { DeadlineList } from "./components/DeadlineList";
 import { AddDeadlineForm } from "./components/AddDeadlineForm";
 import { EditDeadlineModal } from "./components/EditDeadlineModal";
-import { uploadFile, downloadFile } from "./services/fileApi";
+import { uploadFile, downloadFile, moveFile } from "./services/fileApi";
 import { createFolder } from "./services/folderApi";
+import { subscribeToPushNotifications } from "./services/pushNotifications";
+
 
 const API =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
@@ -35,6 +37,25 @@ type FileItem = {
   createdAt: string;
 };
 
+type TrashFile = {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  size: string;
+  deletedAt: string;
+  purgeAt: string;
+};
+
+
+type StorageOverview = {
+  quotaBytes: string;
+  usedBytes: string;
+  reservedBytes: string;
+  availableBytes: string;
+  warning: boolean;
+};
+
+
 type User = {
   id: string;
   email: string;
@@ -52,7 +73,13 @@ function App() {
 
   const [folders, setFolders] = useState<Folder[]>([]);
   const [files, setFiles] = useState<FileItem[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
   const [folderPath, setFolderPath] = useState<Folder[]>([]);
+
+const [trashFiles, setTrashFiles] = useState<TrashFile[]>([]);
+const [showTrash, setShowTrash] = useState(false);
+const [trashLoading, setTrashLoading] = useState(false);
+
 
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [workspaceError, setWorkspaceError] = useState("");
@@ -60,6 +87,8 @@ function App() {
   const [courseId, setCourseId] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [storageOverview, setStorageOverview] =
+  useState<StorageOverview | null>(null);
 
 const [selectedFile, setSelectedFile] = useState<File | null>(null);
 const [uploading, setUploading] = useState(false);
@@ -108,6 +137,22 @@ const [creatingFolder, setCreatingFolder] = useState(false);
   }
 
  
+async function handleEnableNotifications() {
+  try {
+    await subscribeToPushNotifications(API);
+    setMessageType("success");
+    setMessage("Browser notifications enabled successfully!");
+  } catch (err) {
+    setMessageType("error");
+    setMessage(
+      err instanceof Error
+        ? err.message
+        : "Could not enable notifications."
+    );
+  }
+}
+
+
 
   async function loadDeadlines(filters?: {
     courseId?: string;
@@ -152,39 +197,112 @@ const [creatingFolder, setCreatingFolder] = useState(false);
     }
   }
 
-  async function loadWorkspace(folderId?: string) {
-    setWorkspaceLoading(true);
-    setWorkspaceError("");
-
-    try {
-      const folderParams = new URLSearchParams();
-      const fileParams = new URLSearchParams();
-
-      if (folderId) {
-        folderParams.set("parentId", folderId);
-        fileParams.set("folderId", folderId);
-      }
-
-      const folderQuery = folderParams.toString();
-      const fileQuery = fileParams.toString();
-
-      const [folderResult, fileResult] = await Promise.all([
-        request(`/folders${folderQuery ? `?${folderQuery}` : ""}`),
-        request(`/files${fileQuery ? `?${fileQuery}` : ""}`),
-      ]);
-
-      setFolders(folderResult.data ?? []);
-      setFiles(fileResult.data ?? []);
-    } catch (err) {
-      setWorkspaceError(
-        err instanceof Error
-          ? err.message
-          : "Could not load folders and files."
-      );
-    } finally {
-      setWorkspaceLoading(false);
-    }
+async function loadStorageOverview() {
+  try {
+    const result = await request("/files/storage");
+    setStorageOverview(result.data);
+  } catch (err) {
+    console.error("Could not load storage overview:", err);
   }
+}
+
+
+async function loadTrash() {
+  setTrashLoading(true);
+
+  try {
+    const result = await request("/files/trash");
+    setTrashFiles(result.data ?? []);
+  } catch (err) {
+    setWorkspaceError(
+      err instanceof Error ? err.message : "Could not load Trash."
+    );
+  } finally {
+    setTrashLoading(false);
+  }
+}
+
+async function handleRestoreFile(fileId: string) {
+  try {
+    await request(`/files/${fileId}/restore`, {
+      method: "POST",
+    });
+
+    await Promise.all([
+      loadTrash(),
+      loadWorkspace(folderPath[folderPath.length - 1]?.id),
+      loadStorageOverview(),
+    ]);
+  } catch (err) {
+    setWorkspaceError(
+      err instanceof Error ? err.message : "Could not restore file."
+    );
+  }
+}
+
+async function handlePermanentDelete(fileId: string) {
+  const confirmed = window.confirm(
+    "Permanently delete this file? This action cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await request(`/files/trash/${fileId}`, {
+      method: "DELETE",
+    });
+
+    await Promise.all([
+      loadTrash(),
+      loadWorkspace(folderPath[folderPath.length - 1]?.id),
+      loadStorageOverview(),
+    ]);
+  } catch (err) {
+    setWorkspaceError(
+      err instanceof Error ? err.message : "Could not permanently delete file."
+    );
+  }
+}
+
+
+
+
+ async function loadWorkspace(folderId?: string, search = "") {
+  setWorkspaceLoading(true);
+  setWorkspaceError("");
+
+  try {
+    const folderParams = new URLSearchParams();
+    const fileParams = new URLSearchParams();
+
+    if (search.trim()) {
+      folderParams.set("search", search.trim());
+      fileParams.set("search", search.trim());
+    } else if (folderId) {
+      folderParams.set("parentId", folderId);
+      fileParams.set("folderId", folderId);
+    }
+
+    const folderQuery = folderParams.toString();
+    const fileQuery = fileParams.toString();
+
+    const [folderResult, fileResult] = await Promise.all([
+      request(`/folders${folderQuery ? `?${folderQuery}` : ""}`),
+      request(`/files${fileQuery ? `?${fileQuery}` : ""}`),
+    ]);
+
+    setFolders(folderResult.data ?? []);
+    setFiles(fileResult.data ?? []);
+  } catch (err) {
+    setWorkspaceError(
+      err instanceof Error
+        ? err.message
+        : "Could not load folders and files."
+    );
+  } finally {
+    setWorkspaceLoading(false);
+  }
+}
 
   async function openFolder(folder: Folder) {
     const nextPath = [...folderPath, folder];
@@ -220,15 +338,19 @@ const [creatingFolder, setCreatingFolder] = useState(false);
     checkSession();
   }, []);
 
-  useEffect(() => {
-    if (!user) return;
+useEffect(() => {
+  if (!user) return;
 
-    async function loadUserData() {
-      await Promise.all([loadDashboard(), loadWorkspace()]);
-    }
+  async function loadUserData() {
+    await Promise.all([
+      loadDashboard(),
+      loadWorkspace(),
+      loadStorageOverview(),
+    ]);
+  }
 
-    loadUserData();
-  }, [user]);
+  loadUserData();
+}, [user]);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -426,6 +548,25 @@ const [creatingFolder, setCreatingFolder] = useState(false);
     }
   }
 
+async function handleMoveFile(fileId: string, destinationId: string) {
+  try {
+    await moveFile(
+      fileId,
+      destinationId === "__root__" ? null : destinationId
+    );
+
+    const currentFolderId = folderPath[folderPath.length - 1]?.id;
+    await loadWorkspace(currentFolderId, searchTerm);
+    setWorkspaceError("");
+  } catch (err) {
+    setWorkspaceError(
+      err instanceof Error ? err.message : "Could not move file."
+    );
+  }
+}
+
+
+
  async function handleFileUpload() {
   if (!selectedFile) return;
 
@@ -437,7 +578,10 @@ const [creatingFolder, setCreatingFolder] = useState(false);
 
     await uploadFile(selectedFile, currentFolderId);
     setSelectedFile(null);
-    await loadWorkspace(currentFolderId);
+    await Promise.all([
+  loadWorkspace(currentFolderId),
+  loadStorageOverview(),
+]);
   } catch (err) {
     setWorkspaceError(
       err instanceof Error ? err.message : "File upload failed."
@@ -576,6 +720,15 @@ async function handleCreateFolder() {
         <button className="secondary-button" onClick={handleLogout}>
           Log out
         </button>
+
+<button
+  type="button"
+  className="secondary-button"
+  onClick={handleEnableNotifications}
+>
+  Enable Notifications
+</button>
+
       </header>
 
       <section className="workspace-section">
@@ -631,6 +784,62 @@ async function handleCreateFolder() {
         </div>
 
 
+<div style={{ margin: "12px 0" }}>
+  <button
+    type="button"
+    className="secondary-button"
+    onClick={async () => {
+      const next = !showTrash;
+      setShowTrash(next);
+      setWorkspaceError("");
+
+      if (next) {
+        await loadTrash();
+      }
+    }}
+  >
+    {showTrash ? "Back to My Files" : `View Trash (${trashFiles.length})`}
+  </button>
+</div>
+
+
+<div className="folder-create-controls">
+  <input
+    type="text"
+    placeholder="Search folders and files..."
+    value={searchTerm}
+    onChange={(event) => setSearchTerm(event.target.value)}
+    onKeyDown={(event) => {
+      if (event.key === "Enter") {
+        loadWorkspace(undefined, searchTerm);
+      }
+    }}
+  />
+
+  <button
+    type="button"
+    onClick={() => loadWorkspace(undefined, searchTerm)}
+    disabled={workspaceLoading}
+  >
+    Search
+  </button>
+
+  <button
+    type="button"
+    className="secondary-button"
+    onClick={() => {
+      setSearchTerm("");
+      setFolderPath([]);
+      loadWorkspace();
+    }}
+  >
+    Clear
+  </button>
+</div>
+
+
+
+
 <div className="folder-create-controls">
   <input
     type="text"
@@ -658,7 +867,64 @@ async function handleCreateFolder() {
 </div>
 
 
+<div className="storage-panel">
+  <h3>Storage Overview</h3>
 
+  {storageOverview ? (
+    <>
+      <div className="storage-details">
+        <span>
+          Used:{" "}
+          {(Number(storageOverview.usedBytes) / (1024 * 1024)).toFixed(2)} MiB
+        </span>
+
+        <span>
+          Available:{" "}
+          {(Number(storageOverview.availableBytes) / (1024 * 1024)).toFixed(2)} MiB
+        </span>
+      </div>
+
+      <div
+        style={{
+          height: "12px",
+          background: "#e5e7eb",
+          borderRadius: "8px",
+          overflow: "hidden",
+          margin: "10px 0",
+        }}
+      >
+        <div
+          style={{
+            height: "100%",
+            width: `${
+              Math.min(
+                100,
+                ((Number(storageOverview.usedBytes) +
+                  Number(storageOverview.reservedBytes)) /
+                  Number(storageOverview.quotaBytes)) *
+                  100
+              )
+            }%`,
+            background: storageOverview.warning ? "#dc2626" : "#16a34a",
+            transition: "width 0.3s",
+          }}
+        />
+      </div>
+
+      <p>
+        Total quota: 500 MiB
+      </p>
+
+      {storageOverview.warning && (
+        <p style={{ color: "#dc2626", fontWeight: "bold" }}>
+          Warning: Less than 15% of your storage remains!
+        </p>
+      )}
+    </>
+  ) : (
+    <p>Loading storage information...</p>
+  )}
+</div>
 
 
 <div className="upload-controls">
@@ -685,78 +951,191 @@ async function handleCreateFolder() {
           <p className="message error">{workspaceError}</p>
         )}
 
-        {workspaceLoading ? (
-          <p className="muted">Loading folders and files...</p>
-        ) : (
-          <>
-            <h3 className="workspace-subheading">Folders</h3>
+       {showTrash ? (
+  <>
+    <h3 className="workspace-subheading">Trash</h3>
 
-            {folders.length === 0 ? (
-              <div className="empty-state">
-                <p>No folders in this location.</p>
+    {trashLoading ? (
+      <p className="muted">Loading Trash...</p>
+    ) : trashFiles.length === 0 ? (
+      <div className="empty-state">
+        <p>Your Trash is empty.</p>
+      </div>
+    ) : (
+      <div className="file-list">
+        {trashFiles.map((file) => {
+          const expired = new Date(file.purgeAt).getTime() <= Date.now();
+
+          return (
+            <article className="file-card" key={file.id}>
+              <div>
+                <h3>{file.originalName}</h3>
+                <p className="muted">{file.mimeType}</p>
+                <p className="muted">
+                  {expired
+                    ? "Retention expired — awaiting permanent deletion."
+                    : `Scheduled for deletion: ${new Date(file.purgeAt).toLocaleString()}`}
+                </p>
               </div>
-            ) : (
-              <div className="folder-grid">
-                {folders.map((folder) => (
-                  <button
-                    type="button"
-                    className="folder-card"
-                    key={folder.id}
-                    onClick={() => openFolder(folder)}
-                  >
-                    <span className="folder-icon">📁</span>
-                    <span className="folder-name">{folder.name}</span>
-                    <span className="folder-open">Open folder →</span>
-                  </button>
-                ))}
+
+              <div className="file-details">
+                <span>
+                  {(Number(file.size) / 1024).toFixed(1)} KB
+                </span>
               </div>
-            )}
 
-            <h3 className="workspace-subheading">Files</h3>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => handleRestoreFile(file.id)}
+              >
+                Restore
+              </button>
 
-            {files.length === 0 ? (
-              <div className="empty-state">
-                <p>No files in this location.</p>
-              </div>
-            ) : (
-              <div className="file-list">
-                {files.map((file) => (
-                  <article className="file-card" key={file.id}>
-                    <div>
-                      <h3>📄 {file.originalName}</h3>
-                      <p className="muted">{file.mimeType}</p>
-                    </div>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={!expired}
+                onClick={() => handlePermanentDelete(file.id)}
+              >
+                Delete permanently
+              </button>
+            </article>
+          );
+        })}
+      </div>
+    )}
+  </>
+) : workspaceLoading ? (
+  <p className="muted">Loading folders and files...</p>
+) : (
+  <>
+    <h3 className="workspace-subheading">Folders</h3>
 
-                    <div className="file-details">
-                      <span>
-                        {(Number(file.size) / 1024).toFixed(1)} KB
-                      </span>
-                      <span>
-                        {new Date(file.createdAt).toLocaleDateString()}
-                      </span>
-                    </div>
+    {folders.length === 0 ? (
+      <div className="empty-state">
+        <p>No folders in this location.</p>
+      </div>
+    ) : (
+      <div className="folder-grid">
+        {folders.map((folder) => (
+          <button
+            type="button"
+            className="folder-card"
+            key={folder.id}
+            onClick={() => openFolder(folder)}
+          >
+            <span className="folder-icon">📁</span>
+            <span className="folder-name">{folder.name}</span>
+            <span className="folder-open">Open folder →</span>
+          </button>
+        ))}
+      </div>
+    )}
 
-<button
+    <h3 className="workspace-subheading">Files</h3>
+
+    {files.length === 0 ? (
+      <div className="empty-state">
+        <p>No files in this location.</p>
+      </div>
+    ) : (
+      <div className="file-list">
+        {files.map((file) => (
+          <article className="file-card" key={file.id}>
+            <div>
+              <h3>📄 {file.originalName}</h3>
+              <p className="muted">{file.mimeType}</p>
+            </div>
+
+            <div className="file-details">
+              <span>
+                {(Number(file.size) / 1024).toFixed(1)} KB
+              </span>
+              <span>
+                {new Date(file.createdAt).toLocaleDateString()}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={async () => {
+                try {
+                  await downloadFile(file.id, file.originalName);
+                } catch (err) {
+                  setWorkspaceError(
+                    err instanceof Error ? err.message : "Download failed."
+                  );
+                }
+              }}
+            >
+              Download
+            </button>
+
+
+<select
+  defaultValue=""
+  className="secondary-button"
+  onChange={(event) => {
+    if (event.target.value !== "") {
+      handleMoveFile(file.id, event.target.value);
+    }
+  }}
+>
+  <option value="" disabled>
+    Move to...
+  </option>
+  <option value="__root__">Root folder</option>
+  {folders
+    .filter((folder) => folder.id !== file.folderId)
+    .map((folder) => (
+      <option key={folder.id} value={folder.id}>
+        {folder.name}
+      </option>
+    ))}
+</select>
+
+
+
+
+
+
+
+            <button
   type="button"
   className="secondary-button"
   onClick={async () => {
+    const confirmed = window.confirm(
+      `Move "${file.originalName}" to Trash?`
+    );
+
+    if (!confirmed) return;
+
     try {
-      await downloadFile(file.id, file.originalName);
+      await request(`/files/${file.id}`, {
+        method: "DELETE",
+      });
+
+      await Promise.all([
+        loadWorkspace(folderPath[folderPath.length - 1]?.id),
+        loadTrash(),
+      ]);
     } catch (err) {
       setWorkspaceError(
-        err instanceof Error ? err.message : "Download failed."
+        err instanceof Error ? err.message : "Could not delete file."
       );
     }
   }}
 >
-  Download
+  Delete
 </button>
-</article>
-                ))}
-              </div>
-            )}
-          </>
-        )}
+          </article>
+        ))}
+      </div>
+    )}
+  </>
+)}
       </section>
 
       <section className="filter-card">

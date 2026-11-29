@@ -49,3 +49,23 @@ export async function downloadFile(fileId: string, fileName: string) {
 
   URL.revokeObjectURL(url);
 }
+
+export async function moveFile(fileId: string, folderId: string | null) {
+  const response = await fetch(
+    `${API_BASE_URL}/${encodeURIComponent(fileId)}/move`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ folderId }),
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Could not move file.");
+  }
+
+  return result.data;
+}

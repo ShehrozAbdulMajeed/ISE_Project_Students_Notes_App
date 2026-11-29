@@ -9,6 +9,7 @@ import courseRoutes from "./routes/course.routes";
 import classroomRoutes from "./routes/classroom.routes";
 import folderRoutes from "./routes/folder.routes";
 import fileRoutes from "./routes/file.routes";
+import pushRoutes from "./routes/push.routes";
 
 const app = express();
 
@@ -50,6 +51,7 @@ app.get("/api/db-test", async (_req, res) => {
 
 // Authentication
 app.use("/api/auth", authRoutes);
+app.use("/api/push", pushRoutes);
 
 // Deadlines, courses, and Classroom
 app.use("/api/deadlines", deadlineRoutes);

@@ -139,3 +139,47 @@ export async function releaseStorageReservation(reservationId: string) {
     }
   });
 }
+
+export async function getStorageOverview(userId: string) {
+  let usage = await prisma.storageUsage.findUnique({
+    where: { userId },
+  });
+
+  if (!usage) {
+    const existingFiles = await prisma.file.aggregate({
+      where: { userId },
+      _sum: { size: true },
+    });
+
+    await prisma.storageUsage.upsert({
+      where: { userId },
+      update: {},
+      create: {
+        userId,
+        usedBytes: existingFiles._sum.size ?? 0n,
+        quotaBytes: DEFAULT_QUOTA_BYTES,
+      },
+    });
+
+    usage = await prisma.storageUsage.findUnique({
+      where: { userId },
+    });
+  }
+
+  if (!usage) {
+    throw new Error("STORAGE_USAGE_NOT_FOUND");
+  }
+
+  const remainingBytes =
+    usage.quotaBytes - usage.usedBytes - usage.reservedBytes;
+
+  const availableBytes = remainingBytes > 0n ? remainingBytes : 0n;
+
+  return {
+    quotaBytes: usage.quotaBytes.toString(),
+    usedBytes: usage.usedBytes.toString(),
+    reservedBytes: usage.reservedBytes.toString(),
+    availableBytes: availableBytes.toString(),
+    warning: availableBytes * 100n < usage.quotaBytes * 15n,
+  };
+}
