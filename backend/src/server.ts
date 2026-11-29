@@ -1,44 +1,16 @@
-import prisma from "./config/database";
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
 
-dotenv.config();
+import "dotenv/config";
+import app from "./app";
+import { startClassroomSyncScheduler } from "./services/classroom-sync.scheduler";
+import { startTrashPurgeScheduler } from "./services/trash-purge.scheduler";
+import { startReminderDeliveryScheduler } from "./services/reminder-delivery.scheduler";
 
-const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
-app.use(express.json());
-
-app.get("/api/health", (_req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Student Notes API is running!",
-  });
-});
+startClassroomSyncScheduler();
+startTrashPurgeScheduler();
+startReminderDeliveryScheduler();
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
-});
-
-app.get("/api/db-test", async (_req, res) => {
-  try {
-    await prisma.$connect();
-
-    const users = await prisma.user.findMany();
-
-    res.status(200).json({
-      success: true,
-      message: "Database connection successful!",
-      totalUsers: users.length,
-    });
-  } catch (error) {
-    console.error("Database error:", error);
-
-    res.status(500).json({
-      success: false,
-      message: "Database connection failed.",
-    });
-  }
 });

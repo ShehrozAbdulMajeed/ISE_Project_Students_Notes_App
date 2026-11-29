@@ -7,9 +7,273 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum AccountStatus {
+  ACTIVE
+  PENDING_DELETION
+}
+
+enum AuthProvider {
+  EMAIL_PASSWORD
+  GOOGLE
+}
+
+enum DeadlineSource {
+  MANUAL
+  CLASSROOM
+}
+
+enum ClassroomConnectionStatus {
+  CONNECTED
+  REAUTH_REQUIRED
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  CANCELLED
+}
+
+enum StorageReservationStatus {
+  RESERVED
+  COMMITTED
+  RELEASED
+}
+
 model User {
-  id        String   @id @default(uuid()) @db.Uuid
-  email     String   @unique
+  id            String        @id @default(uuid()) @db.Uuid
+  email         String        @unique
+  emailVerified Boolean       @default(false)
+  accountStatus AccountStatus @default(ACTIVE)
+
+  authMethods        AuthMethod[]
+  verificationTokens EmailVerificationToken[]
+  sessions           UserSession[]
+
+  courses   Course[]
+  deadlines Deadline[]
+  reminders Reminder[]
+
+  classroomIntegration ClassroomIntegration?
+  classroomOAuthStates ClassroomOAuthState[]
+
+  storageUsage        StorageUsage?
+  storageReservations StorageReservation[]
+
+  folders Folder[]
+  files   File[]
+
+  pushSubscriptions PushSubscription[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model AuthMethod {
+  id             String       @id @default(uuid()) @db.Uuid
+  userId         String       @db.Uuid
+  provider       AuthProvider
+  passwordHash   String?
+  providerUserId String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, provider])
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, expiresAt])
+}
+
+model UserSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  sessionTokenHash String    @unique
+  deviceName       String?
+  deviceType       String?
+  lastActivityAt   DateTime  @default(now())
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  revocationReason String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, revokedAt, expiresAt])
+}
+
+model Folder {
+  id       String  @id @default(uuid()) @db.Uuid
+  userId   String  @db.Uuid
+  name     String
+  keyword  String?
+  parentId String? @db.Uuid
+  files    File[]
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  parent   Folder?  @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children Folder[] @relation("FolderHierarchy")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, parentId])
+  @@index([parentId])
+}
+
+model File {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  folderId     String?   @db.Uuid
+  originalName String
+  storageKey   String    @unique
+  mimeType     String
+  size         BigInt
+  deletedAt    DateTime?
+  purgeAt      DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folder Folder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([folderId])
+  @@index([userId, folderId])
+}
+
+model Course {
+  id           String   @id @default(uuid()) @db.Uuid
+  user_id      String   @db.Uuid
+  name         String
+  classroom_id String?
+  created_at   DateTime @default(now())
+
+  user      User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  deadlines Deadline[]
+
+  @@index([user_id])
+}
+
+model Deadline {
+  id           String         @id @default(uuid()) @db.Uuid
+  user_id      String         @db.Uuid
+  course_id    String?        @db.Uuid
+  title        String
+  due_at       DateTime?
+  source       DeadlineSource
+  classroom_id String?
+  completed    Boolean        @default(false)
+  completed_at DateTime?
+  created_at   DateTime       @default(now())
+  updated_at   DateTime       @updatedAt
+
+  user     User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  course   Course?   @relation(fields: [course_id], references: [id], onDelete: SetNull)
+  reminder Reminder?
+
+  @@index([user_id, due_at])
+}
+
+model Reminder {
+  id           String         @id @default(uuid()) @db.Uuid
+  deadline_id  String         @unique @db.Uuid
+  user_id      String         @db.Uuid
+  scheduled_at DateTime
+  status       ReminderStatus @default(PENDING)
+  created_at   DateTime       @default(now())
+  updated_at   DateTime       @updatedAt
+
+  deadline Deadline @relation(fields: [deadline_id], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, status, scheduled_at])
+}
+
+model ClassroomIntegration {
+  id                    String                    @id @default(uuid()) @db.Uuid
+  userId                String                    @unique @db.Uuid
+  googleAccountId       String
+  googleEmail           String
+  accessTokenEncrypted  String                    @db.Text
+  refreshTokenEncrypted String?                   @db.Text
+  tokenExpiresAt        DateTime?
+  status                ClassroomConnectionStatus @default(CONNECTED)
+  connectedAt           DateTime                  @default(now())
+  lastSuccessfulSyncAt  DateTime?
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([googleAccountId])
+}
+
+model ClassroomOAuthState {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  stateHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model StorageUsage {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @unique @db.Uuid
+  usedBytes     BigInt   @default(0)
+  reservedBytes BigInt   @default(0)
+  quotaBytes    BigInt   @default(524288000)
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model StorageReservation {
+  id        String                   @id @default(uuid()) @db.Uuid
+  userId    String                   @db.Uuid
+  sizeBytes BigInt
+  status    StorageReservationStatus @default(RESERVED)
+  createdAt DateTime                 @default(now())
+  updatedAt DateTime                 @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
