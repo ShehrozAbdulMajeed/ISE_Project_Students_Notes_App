@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import app from "../src/app";
 import prisma from "../src/config/database";
+import { createTestAuthCookie } from "./helpers/test-auth";
 
 const USER_S08_A = "77777777-7777-4777-8777-777777777771";
 const USER_S08_B = "77777777-7777-4777-8777-777777777772";
@@ -77,7 +78,7 @@ async function createFutureDeadline(userId: string) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-dev-user-id": userId,
+      Cookie: await createTestAuthCookie(userId),
     },
     body: JSON.stringify({
       title: "S08 Delete Target",
@@ -105,7 +106,7 @@ test("S08: Delete deadline API ownership security & reminder cleanup", async (t)
       const delRes = await fetch(`${baseUrl}/api/deadlines/${deadlineId}`, {
         method: "DELETE",
         headers: {
-          "x-dev-user-id": USER_S08_A,
+          Cookie: await createTestAuthCookie(USER_S08_A),
         },
       });
 
@@ -128,7 +129,7 @@ test("S08: Delete deadline API ownership security & reminder cleanup", async (t)
       assert.equal(reminderAfter, null);
 
       const getRes = await fetch(`${baseUrl}/api/deadlines`, {
-        headers: { "x-dev-user-id": USER_S08_A },
+        headers: { Cookie: await createTestAuthCookie(USER_S08_A), },
       });
       const getBody = (await getRes.json()) as {
         data: Array<{ id: string }>;
@@ -152,13 +153,13 @@ test("S08: Delete deadline API ownership security & reminder cleanup", async (t)
 
       const badUuidRes = await fetch(`${baseUrl}/api/deadlines/not-a-uuid`, {
         method: "DELETE",
-        headers: { "x-dev-user-id": USER_S08_A },
+        headers: { Cookie: await createTestAuthCookie(USER_S08_A), },
       });
       assert.equal(badUuidRes.status, 400);
 
       const crossUserRes = await fetch(`${baseUrl}/api/deadlines/${deadlineId}`, {
         method: "DELETE",
-        headers: { "x-dev-user-id": USER_S08_B },
+        headers: { Cookie: await createTestAuthCookie(USER_S08_B), },
       });
       assert.equal(crossUserRes.status, 404);
 
@@ -171,7 +172,7 @@ test("S08: Delete deadline API ownership security & reminder cleanup", async (t)
         `${baseUrl}/api/deadlines/00000000-0000-4000-8000-000000000099`,
         {
           method: "DELETE",
-          headers: { "x-dev-user-id": USER_S08_A },
+          headers: {Cookie: await createTestAuthCookie(USER_S08_A), },
         }
       );
       assert.equal(secondDeleteRes.status, 404);

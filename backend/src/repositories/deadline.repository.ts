@@ -1,3 +1,4 @@
+
 import prisma from "../config/database";
 import { DeadlineRecord } from "../domain/deadline.domain";
 import { ReminderService } from "../services/reminder.service";
@@ -17,22 +18,36 @@ export interface UpdateDeadlineData {
   due_at: Date;
 }
 
+export interface DeadlineFilters {
+  courseId?: string;
+  from?: Date;
+  to?: Date;
+}
+
 export interface IDeadlineRepository {
-  findAllByUserId(userId: string): Promise<DeadlineRecord[]>;
+  findAllByUserId(
+    userId: string,
+    filters?: DeadlineFilters
+  ): Promise<DeadlineRecord[]>;
+
   findOwnedCourseById(
     courseId: string,
     userId: string
   ): Promise<{ id: string; name: string } | null>;
+
   findOwnedDeadlineById(
     deadlineId: string,
     userId: string
   ): Promise<DeadlineRecord | null>;
+
   createManualDeadline(data: CreateManualDeadlineData): Promise<DeadlineRecord>;
   updateDeadline(data: UpdateDeadlineData): Promise<DeadlineRecord>;
+
   setDeadlineCompletion(
     deadlineId: string,
     completed: boolean
   ): Promise<DeadlineRecord>;
+
   deleteDeadline(deadlineId: string): Promise<void>;
 }
 
@@ -41,11 +56,25 @@ export class PrismaDeadlineRepository implements IDeadlineRepository {
     private readonly reminderService: ReminderService = new ReminderService()
   ) {}
 
-  async findAllByUserId(userId: string): Promise<DeadlineRecord[]> {
+  async findAllByUserId(
+    userId: string,
+    filters: DeadlineFilters = {}
+  ): Promise<DeadlineRecord[]> {
+    const where = {
+      user_id: userId,
+      ...(filters.courseId ? { course_id: filters.courseId } : {}),
+      ...(filters.from || filters.to
+        ? {
+            due_at: {
+              ...(filters.from ? { gte: filters.from } : {}),
+              ...(filters.to ? { lte: filters.to } : {}),
+            },
+          }
+        : {}),
+    };
+
     const rows = await prisma.deadline.findMany({
-      where: {
-        user_id: userId,
-      },
+      where,
       include: {
         course: {
           select: {

@@ -1,3 +1,4 @@
+
 export const MAX_DEADLINE_TITLE_LENGTH = 255;
 
 const UUID_REGEX =
@@ -15,6 +16,16 @@ export interface ValidatedUpdateDeadlineInput {
   title: string;
   course_id: string | null;
   due_at: Date;
+}
+
+export interface ValidatedToggleCompleteInput {
+  completed?: boolean;
+}
+
+export interface ValidatedDeadlineFilters {
+  courseId?: string;
+  from?: Date;
+  to?: Date;
 }
 
 export type ValidationResult<T> =
@@ -54,6 +65,7 @@ function parseValidatedDateTime(
   const month = Number(monthStr);
   const day = Number(dayStr);
   const checkDate = new Date(Date.UTC(year, month - 1, day));
+
   if (
     checkDate.getUTCFullYear() !== year ||
     checkDate.getUTCMonth() !== month - 1 ||
@@ -156,8 +168,15 @@ export function validateUpdateDeadlineInput(
   }
 
   let courseId: string | null = null;
-  if (payload.course_id !== undefined && payload.course_id !== null && payload.course_id !== "") {
-    if (typeof payload.course_id !== "string" || !UUID_REGEX.test(payload.course_id.trim())) {
+  if (
+    payload.course_id !== undefined &&
+    payload.course_id !== null &&
+    payload.course_id !== ""
+  ) {
+    if (
+      typeof payload.course_id !== "string" ||
+      !UUID_REGEX.test(payload.course_id.trim())
+    ) {
       return { ok: false, message: "Invalid course_id format." };
     }
     courseId = payload.course_id.trim();
@@ -181,9 +200,6 @@ export function validateUpdateDeadlineInput(
     },
   };
 }
-export interface ValidatedToggleCompleteInput {
-  completed?: boolean;
-}
 
 export function validateToggleCompleteInput(
   body: unknown
@@ -192,7 +208,7 @@ export function validateToggleCompleteInput(
     return { ok: true, value: {} };
   }
 
-  if (typeof body !== "object") {
+  if (typeof body !== "object" || Array.isArray(body)) {
     return { ok: false, message: "Request body must be a JSON object." };
   }
 
@@ -209,4 +225,80 @@ export function validateToggleCompleteInput(
     ok: true,
     value: { completed: payload.completed },
   };
+}
+
+function parseFilterDate(
+  value: unknown,
+  fieldName: string,
+  endOfDay: boolean
+): ValidationResult<Date> {
+  if (typeof value !== "string" || !DATE_REGEX.test(value)) {
+    return {
+      ok: false,
+      message: `${fieldName} must use YYYY-MM-DD format.`,
+    };
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return {
+      ok: false,
+      message: `${fieldName} must be a valid calendar date.`,
+    };
+  }
+
+  if (endOfDay) {
+    date.setUTCHours(23, 59, 59, 999);
+  }
+
+  return { ok: true, value: date };
+}
+
+export function validateDeadlineFilters(
+  query: unknown
+): ValidationResult<ValidatedDeadlineFilters> {
+  if (!query || typeof query !== "object" || Array.isArray(query)) {
+    return { ok: false, message: "Invalid query parameters." };
+  }
+
+  const params = query as Record<string, unknown>;
+  const filters: ValidatedDeadlineFilters = {};
+
+  if (params.courseId !== undefined) {
+    if (!isValidUuid(params.courseId)) {
+      return { ok: false, message: "Invalid courseId format." };
+    }
+    filters.courseId = params.courseId.trim();
+  }
+
+  if (params.from !== undefined) {
+    const parsed = parseFilterDate(params.from, "from", false);
+    if (!parsed.ok) return parsed;
+    filters.from = parsed.value;
+  }
+
+  if (params.to !== undefined) {
+    const parsed = parseFilterDate(params.to, "to", true);
+    if (!parsed.ok) return parsed;
+    filters.to = parsed.value;
+  }
+
+  if (
+    typeof params.from === "string" &&
+    typeof params.to === "string" &&
+    params.from > params.to
+  ) {
+    return {
+      ok: false,
+      message: "'from' date cannot be later than 'to' date.",
+    };
+  }
+
+  return { ok: true, value: filters };
 }

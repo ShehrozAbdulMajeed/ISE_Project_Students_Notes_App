@@ -1,4 +1,4 @@
-﻿import { Response, NextFunction } from "express";
+import { Response, NextFunction } from "express";
 import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { CourseService } from "../services/course.service";
 import { validateCreateCourseInput } from "../validators/course.validator";

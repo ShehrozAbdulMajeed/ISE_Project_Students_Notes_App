@@ -3,7 +3,10 @@ import {
   sortDeadlinesChronologically,
   toDeadlineViewDTO,
 } from "../domain/deadline.domain";
-import { IDeadlineRepository } from "../repositories/deadline.repository";
+import {
+  DeadlineFilters,
+  IDeadlineRepository,
+} from "../repositories/deadline.repository";
 import {
   ValidatedCreateDeadlineInput,
   ValidatedToggleCompleteInput,
@@ -27,8 +30,14 @@ export class DeadlineNotFoundOrForbiddenError extends Error {
 export class DeadlineService {
   constructor(private readonly deadlineRepository: IDeadlineRepository) {}
 
-  async listUserDeadlines(userId: string): Promise<DeadlineViewDTO[]> {
-    const records = await this.deadlineRepository.findAllByUserId(userId);
+  async listUserDeadlines(
+    userId: string,
+    filters: DeadlineFilters = {}
+  ): Promise<DeadlineViewDTO[]> {
+    const records = await this.deadlineRepository.findAllByUserId(
+      userId,
+      filters
+    );
     const sorted = sortDeadlinesChronologically(records);
     return sorted.map(toDeadlineViewDTO);
   }

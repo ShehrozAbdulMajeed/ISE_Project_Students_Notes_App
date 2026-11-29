@@ -5,18 +5,19 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "build": "tsc",
-    "start": "node dist/server.js",
-    "db:seed": "tsx prisma/seed.ts",
-    "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
-    "test:unit": "vitest run tests/oauth-state.spec.ts"
-  },
+  "dev": "tsx watch src/server.ts",
+  "build": "tsc",
+  "start": "node dist/server.js",
+  "db:seed": "tsx prisma/seed.ts",
+  "test": "tsx --test --test-concurrency=1 tests/s04-view-deadlines.test.ts tests/s05-create-deadline.test.ts tests/s06-edit-deadline.test.ts tests/s07-mark-complete.test.ts tests/s08-delete-deadline.test.ts tests/s17-schedule-reminders.test.ts tests/token-encryption.test.ts",
+  "test:unit": "vitest run tests/oauth-state.spec.ts tests/deadline.repository.test.ts tests/deadline.validator.test.ts tests/folder.service.test.ts"
+},
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",

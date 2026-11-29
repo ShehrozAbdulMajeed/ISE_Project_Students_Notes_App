@@ -50,6 +50,9 @@ model User {
   classroomIntegration ClassroomIntegration?
   classroomOAuthStates ClassroomOAuthState[]
 
+  folders Folder[]
+  files   File[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -102,6 +105,45 @@ model UserSession {
   updatedAt DateTime @updatedAt
 
   @@index([userId, revokedAt, expiresAt])
+}
+
+model Folder {
+  id       String  @id @default(uuid()) @db.Uuid
+  userId   String  @db.Uuid
+  name     String
+  keyword  String?
+  parentId String? @db.Uuid
+  files    File[]
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  parent   Folder?  @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children Folder[] @relation("FolderHierarchy")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, parentId])
+  @@index([parentId])
+}
+
+model File {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @db.Uuid
+  folderId     String?  @db.Uuid
+  originalName String
+  storageKey   String   @unique
+  mimeType     String
+  size         BigInt
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folder Folder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([folderId])
+  @@index([userId, folderId])
 }
 
 model Course {

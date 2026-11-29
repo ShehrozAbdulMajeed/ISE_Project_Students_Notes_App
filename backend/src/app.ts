@@ -1,5 +1,4 @@
-﻿
-import express, { Request, Response, NextFunction } from "express";
+﻿import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import prisma from "./config/database";
@@ -7,12 +6,18 @@ import prisma from "./config/database";
 import authRoutes from "./routes/auth.routes";
 import deadlineRoutes from "./routes/deadline.routes";
 import courseRoutes from "./routes/course.routes";
-
 import classroomRoutes from "./routes/classroom.routes";
+import folderRoutes from "./routes/folder.routes";
+import fileRoutes from "./routes/file.routes";
 
 const app = express();
 
-app.use(cors());
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    credentials: true,
+  })
+);
 app.use(express.json());
 app.use(cookieParser());
 
@@ -46,10 +51,14 @@ app.get("/api/db-test", async (_req, res) => {
 // Authentication
 app.use("/api/auth", authRoutes);
 
-// Deadlines and courses
+// Deadlines, courses, and Classroom
 app.use("/api/deadlines", deadlineRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/classroom", classroomRoutes);
+
+// Folders and files
+app.use("/api/folders", folderRoutes);
+app.use("/api/files", fileRoutes);
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   console.error("Unhandled API error:", err);

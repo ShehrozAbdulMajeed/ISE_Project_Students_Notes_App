@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import app from "../src/app";
 import prisma from "../src/config/database";
+import { createTestAuthCookie } from "./helpers/test-auth";
 
 const USER_S07_A = "66666666-6666-4666-8666-666666666661";
 const USER_S07_B = "66666666-6666-4666-8666-666666666662";
@@ -77,7 +78,7 @@ async function createFutureDeadline(userId: string) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-dev-user-id": userId,
+      Cookie: await createTestAuthCookie(userId),
     },
     body: JSON.stringify({
       title: "S07 Completion Target",
@@ -109,7 +110,7 @@ test("S07: Mark deadline complete & reminder cancellation", async (t) => {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            "x-dev-user-id": USER_S07_A,
+            Cookie: await createTestAuthCookie(USER_S07_A),
           },
           body: JSON.stringify({ completed: true }),
         }
@@ -131,7 +132,7 @@ test("S07: Mark deadline complete & reminder cancellation", async (t) => {
       assert.equal(cancelledReminder.status, "CANCELLED");
 
       const getRes = await fetch(`${baseUrl}/api/deadlines`, {
-        headers: { "x-dev-user-id": USER_S07_A },
+        headers: { Cookie: await createTestAuthCookie(USER_S07_A) },
       });
       const getBody = (await getRes.json()) as {
         data: Array<{ id: string; completed: boolean; completedAt: string | null }>;
@@ -152,7 +153,7 @@ test("S07: Mark deadline complete & reminder cancellation", async (t) => {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-dev-user-id": USER_S07_A,
+         Cookie: await createTestAuthCookie(USER_S07_A),
         },
         body: JSON.stringify({ completed: true }),
       });
@@ -163,7 +164,7 @@ test("S07: Mark deadline complete & reminder cancellation", async (t) => {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            "x-dev-user-id": USER_S07_A,
+           Cookie: await createTestAuthCookie(USER_S07_A),
           },
           body: JSON.stringify({ completed: false }),
         }
@@ -205,7 +206,7 @@ test("S07: Mark deadline complete & reminder cancellation", async (t) => {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            "x-dev-user-id": USER_S07_A,
+            Cookie: await createTestAuthCookie(USER_S07_A),
           },
           body: JSON.stringify({ completed: true }),
         }
@@ -218,7 +219,7 @@ test("S07: Mark deadline complete & reminder cancellation", async (t) => {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            "x-dev-user-id": USER_S07_A,
+           Cookie: await createTestAuthCookie(USER_S07_A),
           },
           body: JSON.stringify({ completed: "yes" }),
         }
@@ -231,7 +232,7 @@ test("S07: Mark deadline complete & reminder cancellation", async (t) => {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            "x-dev-user-id": USER_S07_B,
+            Cookie: await createTestAuthCookie(USER_S07_B),
           },
           body: JSON.stringify({ completed: true }),
         }
