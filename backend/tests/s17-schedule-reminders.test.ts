@@ -4,6 +4,7 @@ import http from "node:http";
 import app from "../src/app";
 import prisma from "../src/config/database";
 import { ReminderService } from "../src/services/reminder.service";
+import { createTestAuthCookie } from "./helpers/test-auth";
 
 const USER_S17_ID = "44444444-4444-4444-8444-444444444444";
 const COURSE_S17_ID = "cccccccc-cccc-4ccc-8ccc-ccccccccccc1";
@@ -58,10 +59,10 @@ async function postDeadlineForDate(title: string, dueAt: Date) {
 
   const response = await fetch(`${baseUrl}/api/deadlines`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-dev-user-id": USER_S17_ID,
-    },
+   headers: {
+  "Content-Type": "application/json",
+  Cookie: await createTestAuthCookie(USER_S17_ID),
+},
     body: JSON.stringify({
       title,
       course_id: COURSE_S17_ID,

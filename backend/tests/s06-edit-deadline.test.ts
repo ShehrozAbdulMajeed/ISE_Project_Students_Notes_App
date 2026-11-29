@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import app from "../src/app";
 import prisma from "../src/config/database";
+import { createTestAuthCookie } from "./helpers/test-auth";
+
 
 const USER_S06_A = "55555555-5555-4555-8555-555555555551";
 const USER_S06_B = "55555555-5555-4555-8555-555555555552";
@@ -100,7 +102,7 @@ async function createTestDeadline(userId: string, courseId: string, dueAt: Date)
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-dev-user-id": userId,
+      Cookie: await createTestAuthCookie(userId),
     },
     body: JSON.stringify({
       title: "Initial S06 Deadline",
@@ -126,10 +128,10 @@ test("S06: Edit deadline API validation, ownership security & reminder reschedul
 
       const patchRes = await fetch(`${baseUrl}/api/deadlines/${deadlineId}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-dev-user-id": USER_S06_A,
-        },
+       headers: {
+  "Content-Type": "application/json",
+  Cookie: await createTestAuthCookie(USER_S06_A),
+},
         body: JSON.stringify({
           title: "Updated Architecture Specification",
           course_id: COURSE_A_2,
@@ -162,7 +164,10 @@ test("S06: Edit deadline API validation, ownership security & reminder reschedul
       );
 
       const getRes = await fetch(`${baseUrl}/api/deadlines`, {
-        headers: { "x-dev-user-id": USER_S06_A },
+       headers: {
+  "Content-Type": "application/json",
+  Cookie: await createTestAuthCookie(USER_S06_A),
+},
       });
       const getBody = (await getRes.json()) as {
         data: Array<{ id: string; title: string; courseName: string }>;
@@ -184,9 +189,9 @@ test("S06: Edit deadline API validation, ownership security & reminder reschedul
       const okRes = await fetch(`${baseUrl}/api/deadlines/${deadlineId}`, {
         method: "PATCH",
         headers: {
-          "Content-Type": "application/json",
-          "x-dev-user-id": USER_S06_A,
-        },
+  "Content-Type": "application/json",
+  Cookie: await createTestAuthCookie(USER_S06_A),
+},
         body: JSON.stringify({
           title: "A".repeat(255),
           course_id: COURSE_A_1,
@@ -200,9 +205,9 @@ test("S06: Edit deadline API validation, ownership security & reminder reschedul
       const failRes = await fetch(`${baseUrl}/api/deadlines/${deadlineId}`, {
         method: "PATCH",
         headers: {
-          "Content-Type": "application/json",
-          "x-dev-user-id": USER_S06_A,
-        },
+  "Content-Type": "application/json",
+  Cookie: await createTestAuthCookie(USER_S06_A),
+},
         body: JSON.stringify({
           title: "B".repeat(256),
           course_id: COURSE_A_1,
@@ -226,10 +231,10 @@ test("S06: Edit deadline API validation, ownership security & reminder reschedul
 
       const patchRes = await fetch(`${baseUrl}/api/deadlines/${deadlineId}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-dev-user-id": USER_S06_A,
-        },
+       headers: {
+  "Content-Type": "application/json",
+  Cookie: await createTestAuthCookie(USER_S06_A),
+},
         body: JSON.stringify({
           title: "Moved within 24h",
           course_id: COURSE_A_1,
@@ -269,10 +274,10 @@ test("S06: Edit deadline API validation, ownership security & reminder reschedul
 
       const badIdRes = await fetch(`${baseUrl}/api/deadlines/not-a-uuid`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-dev-user-id": USER_S06_A,
-        },
+       headers: {
+  "Content-Type": "application/json",
+  Cookie: await createTestAuthCookie(USER_S06_A),
+},
         body: JSON.stringify({
           title: "Bad ID",
           course_id: COURSE_A_1,
@@ -284,10 +289,10 @@ test("S06: Edit deadline API validation, ownership security & reminder reschedul
 
       const blankTitleRes = await fetch(`${baseUrl}/api/deadlines/${userADeadlineId}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-dev-user-id": USER_S06_A,
-        },
+       headers: {
+  "Content-Type": "application/json",
+  Cookie: await createTestAuthCookie(USER_S06_A),
+},
         body: JSON.stringify({
           title: "    ",
           course_id: COURSE_A_1,
@@ -299,10 +304,10 @@ test("S06: Edit deadline API validation, ownership security & reminder reschedul
 
       const badDateRes = await fetch(`${baseUrl}/api/deadlines/${userADeadlineId}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-dev-user-id": USER_S06_A,
-        },
+       headers: {
+  "Content-Type": "application/json",
+  Cookie: await createTestAuthCookie(USER_S06_A),
+},
         body: JSON.stringify({
           title: "Valid Title",
           course_id: COURSE_A_1,
@@ -318,7 +323,7 @@ test("S06: Edit deadline API validation, ownership security & reminder reschedul
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            "x-dev-user-id": USER_S06_B,
+           Cookie: await createTestAuthCookie(USER_S06_B),
           },
           body: JSON.stringify({
             title: "Hijacked Title",
@@ -334,10 +339,10 @@ test("S06: Edit deadline API validation, ownership security & reminder reschedul
         `${baseUrl}/api/deadlines/${userADeadlineId}`,
         {
           method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            "x-dev-user-id": USER_S06_A,
-          },
+         headers: {
+  "Content-Type": "application/json",
+  Cookie: await createTestAuthCookie(USER_S06_A),
+},
           body: JSON.stringify({
             title: "Cross Course",
             course_id: COURSE_B_1,
