@@ -15,19 +15,19 @@ async function main() {
   });
 
   await prisma.user.upsert({
-    where: { email: "tayyab.student@example.com" },
+    where: { id: DEV_USER_A_ID },
     update: {},
     create: { id: DEV_USER_A_ID, email: "tayyab.student@example.com" },
   });
 
   await prisma.user.upsert({
-    where: { email: "other.student@example.com" },
+    where: { id: DEV_USER_B_ID },
     update: {},
     create: { id: DEV_USER_B_ID, email: "other.student@example.com" },
   });
 
   await prisma.user.upsert({
-    where: { email: "empty.student@example.com" },
+    where: { id: DEV_USER_EMPTY_ID },
     update: {},
     create: { id: DEV_USER_EMPTY_ID, email: "empty.student@example.com" },
   });

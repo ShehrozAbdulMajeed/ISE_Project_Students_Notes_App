@@ -1,8 +1,9 @@
-﻿import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { CourseItem, DeadlineItem } from "./types/deadline";
 import { fetchCourses, fetchDeadlines } from "./services/deadlineApi";
 import { DeadlineList } from "./components/DeadlineList";
 import { AddDeadlineForm } from "./components/AddDeadlineForm";
+import { EditDeadlineModal } from "./components/EditDeadlineModal";
 
 const DEV_USERS = [
   { label: "User A (Tayyab - 5 deadlines)", id: "11111111-1111-4111-8111-111111111111" },
@@ -17,6 +18,7 @@ function App() {
   const [courses, setCourses] = useState<CourseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [editingDeadline, setEditingDeadline] = useState<DeadlineItem | null>(null);
 
   const loadData = useCallback(async (userId: string) => {
     setLoading(true);
@@ -42,7 +44,10 @@ function App() {
   }, [selectedUserId, loadData]);
 
   function handleDeadlineCreated() {
-    // Re-fetch from backend so S04 chronological sorting is preserved immediately
+    loadData(selectedUserId);
+  }
+
+  function handleDeadlineUpdated() {
     loadData(selectedUserId);
   }
 
@@ -90,7 +95,22 @@ function App() {
         />
       )}
 
-      <DeadlineList deadlines={deadlines} loading={loading} error={error} />
+      <DeadlineList
+        deadlines={deadlines}
+        loading={loading}
+        error={error}
+        onEditClick={selectedUserId ? (d) => setEditingDeadline(d) : undefined}
+      />
+
+      {editingDeadline && selectedUserId && (
+        <EditDeadlineModal
+          userId={selectedUserId}
+          deadline={editingDeadline}
+          courses={courses}
+          onClose={() => setEditingDeadline(null)}
+          onDeadlineUpdated={handleDeadlineUpdated}
+        />
+      )}
     </main>
   );
 }

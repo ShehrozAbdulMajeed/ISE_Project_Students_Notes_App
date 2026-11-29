@@ -1,7 +1,8 @@
-﻿import type {
+import type {
   CourseItem,
   CreateDeadlinePayload,
   DeadlineItem,
+  UpdateDeadlinePayload,
 } from "../types/deadline";
 
 const API_BASE_URL =
@@ -50,6 +51,35 @@ export async function createDeadline(
   if (!response.ok) {
     throw new Error(
       payload.message || `Failed to create deadline (${response.status})`
+    );
+  }
+
+  return payload.data;
+}
+
+export async function updateDeadline(
+  userId: string,
+  deadlineId: string,
+  input: UpdateDeadlinePayload
+): Promise<DeadlineItem> {
+  const response = await fetch(`${API_BASE_URL}/deadlines/${deadlineId}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...(userId ? { "x-dev-user-id": userId } : {}),
+    },
+    body: JSON.stringify(input),
+  });
+
+  const payload = await response.json().catch(() => ({}));
+
+  if (response.status === 401) {
+    throw new Error("Unauthorized (401): Please select a valid logged-in user.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      payload.message || `Failed to update deadline (${response.status})`
     );
   }
 

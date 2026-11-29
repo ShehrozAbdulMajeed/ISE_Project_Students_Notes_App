@@ -1,3 +1,4 @@
+
 {
   "name": "backend",
   "version": "1.0.0",
@@ -8,7 +9,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "db:seed": "tsx prisma/seed.ts",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
     "test:unit": "vitest run tests/oauth-state.spec.ts"
   },
   "keywords": [],

@@ -1,4 +1,4 @@
-﻿export type DeadlineSource = "MANUAL" | "CLASSROOM";
+export type DeadlineSource = "MANUAL" | "CLASSROOM";
 
 export interface DeadlineItem {
   id: string;
@@ -20,6 +20,14 @@ export interface CourseItem {
 export interface CreateDeadlinePayload {
   title: string;
   course_id: string;
+  dueDate: string;
+  dueTime: string;
+  dueAt?: string;
+}
+
+export interface UpdateDeadlinePayload {
+  title: string;
+  course_id: string | null;
   dueDate: string;
   dueTime: string;
   dueAt?: string;
