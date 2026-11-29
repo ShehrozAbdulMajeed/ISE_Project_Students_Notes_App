@@ -13,5 +13,7 @@ const deadlineController = new DeadlineController(deadlineService);
 router.get("/", requireAuth, deadlineController.getDeadlines);
 router.post("/", requireAuth, deadlineController.createDeadline);
 router.patch("/:id", requireAuth, deadlineController.updateDeadline);
+router.patch("/:id/complete", requireAuth, deadlineController.toggleComplete);
+router.delete("/:id", requireAuth, deadlineController.deleteDeadline);
 
 export default router;

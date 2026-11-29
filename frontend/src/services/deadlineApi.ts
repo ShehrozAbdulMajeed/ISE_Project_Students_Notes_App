@@ -130,3 +130,55 @@ export async function createCourse(
 
   return payload.data;
 }
+export async function toggleDeadlineComplete(
+  userId: string,
+  deadlineId: string,
+  completed?: boolean
+): Promise<DeadlineItem> {
+  const response = await fetch(`${API_BASE_URL}/deadlines/${deadlineId}/complete`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...(userId ? { "x-dev-user-id": userId } : {}),
+    },
+    body: JSON.stringify(completed !== undefined ? { completed } : {}),
+  });
+
+  const payload = await response.json().catch(() => ({}));
+
+  if (response.status === 401) {
+    throw new Error("Unauthorized (401): Please select a valid logged-in user.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      payload.message || `Failed to update completion status (${response.status})`
+    );
+  }
+
+  return payload.data;
+}
+
+export async function deleteDeadline(
+  userId: string,
+  deadlineId: string
+): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/deadlines/${deadlineId}`, {
+    method: "DELETE",
+    headers: {
+      ...(userId ? { "x-dev-user-id": userId } : {}),
+    },
+  });
+
+  const payload = await response.json().catch(() => ({}));
+
+  if (response.status === 401) {
+    throw new Error("Unauthorized (401): Please select a valid logged-in user.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      payload.message || `Failed to delete deadline (${response.status})`
+    );
+  }
+}
