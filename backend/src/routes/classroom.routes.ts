@@ -4,8 +4,10 @@ import {
   classroomCallback,
   getClassroomStatus,
   disconnectClassroom,
+  importAssignments,
 } from "../controllers/classroom.controller";
 import { authenticate } from "../middleware/auth.middleware";
+
 
 const router = Router();
 
@@ -17,5 +19,6 @@ router.get("/connect", authenticate, connectClassroom);
 router.get("/callback", classroomCallback);
 router.get("/status", authenticate, getClassroomStatus);
 router.delete("/disconnect", authenticate, disconnectClassroom);
+router.post("/import", authenticate, importAssignments);
 
 export default router;

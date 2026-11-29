@@ -9,6 +9,7 @@ import {
 import { google } from "googleapis";
 import prisma from "../config/database";
 import { encryptToken, decryptToken } from "../utils/token-encryption";
+import { importClassroomAssignments } from "../services/classroom-import.service";
 
 
 export async function connectClassroom(req: Request, res: Response) {
@@ -284,3 +285,29 @@ export async function disconnectClassroom(req: Request, res: Response) {
   }
 }
 
+export async function importAssignments(req: Request, res: Response) {
+  try {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    const result = await importClassroomAssignments(userId);
+
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error("Assignment import error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to import assignments.",
+    });
+  }
+}
